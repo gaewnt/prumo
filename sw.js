@@ -1,4 +1,4 @@
-var CACHE_NAME = 'prumo-shell-v6';
+var CACHE_NAME = 'prumo-shell-v7';
 var SHELL_ASSETS = [
   './',
   './index.html',

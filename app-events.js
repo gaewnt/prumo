@@ -238,7 +238,8 @@
           ['data-edit-hdoc', 'healthDoc'],
           ['data-edit-workout', 'workout'],
           ['data-edit-bgoal', 'bodyGoal'],
-          ['data-edit-qgoal', 'quarterlyGoal']
+          ['data-edit-qgoal', 'quarterlyGoal'],
+          ['data-edit-area', 'area']
         ];
         for (var i = 0; i < editMaps.length; i++) {
           var btnE = target.closest('[' + editMaps[i][0] + ']');
@@ -246,6 +247,29 @@
             dispatchModal(editMaps[i][1], btnE.getAttribute(editMaps[i][0]));
             return;
           }
+        }
+
+        // Delete área da vida (exige manter ao menos 1 área)
+        var btnDelArea = target.closest('[data-del-area]');
+        if (btnDelArea) {
+          var delAreaId = btnDelArea.getAttribute('data-del-area');
+          if ((state.data.areas || []).length <= 1) {
+            showToast('Mantenha pelo menos uma área da vida.');
+            return;
+          }
+          openConfirmModal({
+            title: 'Remover área da vida',
+            message: 'Deseja remover esta área? Metas ligadas a ela continuarão salvas como "Geral".',
+            confirmLabel: 'Remover',
+            danger: true,
+            onConfirm: function () {
+              state.data.areas = state.data.areas.filter(function (a) { return a.id !== delAreaId; });
+              if (state.vidaAreaFilter === delAreaId) state.vidaAreaFilter = 'all';
+              saveAndRender();
+              showToast('Área removida.');
+            }
+          });
+          return;
         }
 
         // Delete handlers

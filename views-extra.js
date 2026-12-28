@@ -7,7 +7,11 @@
     var Icons = ctx.Icons;
     var esc = ctx.esc;
     var MOODS = ctx.MOODS;
-    var COMMON_SYMPTOMS = ctx.COMMON_SYMPTOMS;
+    var getExpenseCategories = ctx.getExpenseCategories;
+    var getIncomeCategories = ctx.getIncomeCategories;
+    var getHealthDocCategories = ctx.getHealthDocCategories;
+    var getSymptomCategories = ctx.getSymptomCategories;
+    var getCategoryColor = ctx.getCategoryColor;
     var saveAndRender = ctx.saveAndRender;
     var persistData = ctx.persistData;
     var showToast = ctx.showToast;
@@ -29,8 +33,19 @@
     var root = document.getElementById('view-financas');
     var fin = getMonthFinanceSummary(state.financeMonth);
 
+    var expCats = getExpenseCategories();
+    var incCats = getIncomeCategories();
+    var allFinCats = [];
+    expCats.concat(incCats).forEach(function (c) {
+      if (allFinCats.indexOf(c.name) === -1) allFinCats.push(c.name);
+    });
+
     var filteredTxs = fin.transactions
-      .filter(function (t) { return state.financeTypeFilter === 'all' || t.type === state.financeTypeFilter; })
+      .filter(function (t) {
+        var typeOk = state.financeTypeFilter === 'all' || t.type === state.financeTypeFilter;
+        var catOk = state.financeCategoryFilter === 'all' || t.category === state.financeCategoryFilter;
+        return typeOk && catOk;
+      })
       .sort(function (a, b) { return b.date.localeCompare(a.date); });
 
     var html = '';
@@ -42,6 +57,7 @@
     html += '<input type="month" class="input" id="financeMonthInput" value="' + esc(state.financeMonth) + '" style="width:auto">';
     html += '</div>';
     html += '<div class="card-actions">';
+    html += '<button class="btn btn-soft" data-open-modal="financeCategories">Categorias</button>';
     html += '<button class="btn btn-soft" data-open-modal="bankImport">' + Icons.svg('inbox') + ' Importar extrato</button>';
     html += '<button class="btn btn-soft" data-open-modal="financeGoal">+ Meta financeira</button>';
     html += '<button class="btn btn-primary" data-open-modal="transaction">+ Receita / Despesa</button>';
@@ -89,14 +105,21 @@
     // Lançamentos
     html += '<article class="card">';
     html += '<div class="card-header"><div><h2 class="card-title">' + Icons.svg('receipt') + ' Lançamentos do Mês</h2><p class="card-subtitle">Receitas e despesas registradas</p></div>';
-    html += '<select id="finTypeFilter" aria-label="Filtrar tipo de lançamento" style="width:auto"><option value="all" ' + (state.financeTypeFilter === 'all' ? 'selected' : '') + '>Todos</option><option value="income" ' + (state.financeTypeFilter === 'income' ? 'selected' : '') + '>Somente Receitas</option><option value="expense" ' + (state.financeTypeFilter === 'expense' ? 'selected' : '') + '>Somente Despesas</option></select></div>';
+    html += '<div class="filter-group">';
+    html += '<select id="finTypeFilter" aria-label="Filtrar tipo de lançamento" style="width:auto"><option value="all" ' + (state.financeTypeFilter === 'all' ? 'selected' : '') + '>Todos os tipos</option><option value="income" ' + (state.financeTypeFilter === 'income' ? 'selected' : '') + '>Somente Receitas</option><option value="expense" ' + (state.financeTypeFilter === 'expense' ? 'selected' : '') + '>Somente Despesas</option></select>';
+    html += '<select id="finCategoryFilter" aria-label="Filtrar por categoria" style="width:auto"><option value="all">Todas categorias</option>';
+    allFinCats.forEach(function (cname) {
+      html += '<option value="' + esc(cname) + '" ' + (state.financeCategoryFilter === cname ? 'selected' : '') + '>' + esc(cname) + '</option>';
+    });
+    html += '</select></div></div>';
     if (filteredTxs.length) {
       html += '<div class="stack-sm">';
       filteredTxs.forEach(function (tx) {
         var isInc = tx.type === 'income';
+        var catColor = getCategoryColor(tx.category, tx.type);
         html += '<div class="row-item">';
         html += '<div class="row-item-main"><div class="row-item-title">' + Icons.svg(isInc ? 'trending-up' : 'trending-down', isInc ? 'text-success' : 'text-danger') + ' ' + esc(tx.description) + '</div>';
-        html += '<div class="row-item-sub">' + Icons.svg('calendar', 'ui-ico-sm') + ' ' + esc(Store.formatDateBR(tx.date)) + ' • ' + esc(tx.category) + '</div></div>';
+        html += '<div class="row-item-sub">' + Icons.svg('calendar', 'ui-ico-sm') + ' ' + esc(Store.formatDateBR(tx.date)) + ' • <span class="pill" style="padding:1px 7px; font-size:0.74rem;"><span class="pill-dot" style="background:' + esc(catColor) + '"></span>' + esc(tx.category) + '</span></div></div>';
         html += '<div class="row-item-right"><strong class="' + (isInc ? 'text-success' : 'text-danger') + '">' + (isInc ? '+' : '-') + esc(Store.formatBRL(tx.amount)) + '</strong>';
         html += '<button class="btn btn-sm" data-edit-tx="' + esc(tx.id) + '">Editar</button><button class="icon-btn icon-btn-sm" data-del-tx="' + esc(tx.id) + '" title="Excluir lançamento" aria-label="Excluir lançamento ' + esc(tx.description) + '">' + Icons.svg('trash', 'ui-ico-sm') + '</button></div>';
         html += '</div>';
@@ -137,6 +160,10 @@
     });
     document.getElementById('finTypeFilter').addEventListener('change', function (e) {
       state.financeTypeFilter = e.target.value;
+      renderFinancas();
+    });
+    document.getElementById('finCategoryFilter').addEventListener('change', function (e) {
+      state.financeCategoryFilter = e.target.value;
       renderFinancas();
     });
   }
@@ -205,14 +232,15 @@
     html += '<div class="form-field"><label for="wDiet">' + Icons.svg('utensils', 'ui-ico-sm') + ' Alimentação do dia</label><textarea id="wDiet" placeholder="Como foram suas refeições hoje? Ex: Café proteico, almoço equilibrado, frutas...">' + esc(wLog.diet || '') + '</textarea></div>';
 
     // Sintomas
-    html += '<div class="form-field"><label>' + Icons.svg('bandaid', 'ui-ico-sm') + ' Sintomas</label><div class="mood-pills" style="margin-bottom:6px;">';
+    var symptomCats = getSymptomCategories();
+    html += '<div class="form-field"><div class="field-label-row"><label>' + Icons.svg('bandaid', 'ui-ico-sm') + ' Sintomas</label><button type="button" class="btn btn-soft btn-sm" style="min-height:30px; padding:2px 9px; font-size:0.76rem;" data-open-modal="symptomCategories">+ Gerenciar sintomas</button></div><div class="mood-pills" style="margin-bottom:6px;">';
     var currentSyms = Array.isArray(wLog.symptoms) ? wLog.symptoms : [];
-    COMMON_SYMPTOMS.forEach(function (sym) {
+    symptomCats.forEach(function (sym) {
       var active = currentSyms.indexOf(sym) !== -1;
       html += '<button type="button" class="mood-btn ' + (active ? 'selected' : '') + '" data-toggle-symptom="' + esc(sym) + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + esc(sym) + '</button>';
     });
     html += '</div>';
-    var customSyms = currentSyms.filter(function (s) { return COMMON_SYMPTOMS.indexOf(s) === -1; });
+    var customSyms = currentSyms.filter(function (s) { return symptomCats.indexOf(s) === -1; });
     html += '<input class="input" id="wExtraSymptoms" aria-label="Outros sintomas separados por vírgula" value="' + esc(customSyms.join(', ')) + '" placeholder="Outros sintomas (separados por vírgula)"></div>';
 
     html += '<div><button type="submit" class="btn btn-primary">Salvar registro de saúde</button></div>';
@@ -240,13 +268,17 @@
     html += '</div>'; // end grid-2
 
     // Exames & Consultas
+    var docCats = getHealthDocCategories();
     html += '<article class="card">';
     html += '<div class="card-header"><div><h2 class="card-title">' + Icons.svg('folder') + ' Exames &amp; Consultas</h2><p class="card-subtitle">Guarde links para pastas locais ou Google Drive</p></div>';
-    html += '<button class="btn btn-primary btn-sm" data-open-modal="healthDoc">+ Adicionar documento</button></div>';
+    html += '<div class="card-actions"><button class="btn btn-soft btn-sm" data-open-modal="healthDocCategories">Categorias</button><button class="btn btn-primary btn-sm" data-open-modal="healthDoc">+ Adicionar documento</button></div></div>';
     html += '<div class="toolbar"><div class="filter-group">';
     html += '<input class="input" id="healthDocSearch" aria-label="Buscar exame, médico ou clínica" value="' + esc(state.healthDocSearch) + '" placeholder="Buscar exame, médico ou clínica...">';
-    html += '<select id="healthDocFilter" aria-label="Filtrar por tipo de documento"><option value="all">Todos os tipos</option><option value="Exame" ' + (state.healthDocFilter === 'Exame' ? 'selected' : '') + '>Exame</option><option value="Consulta" ' + (state.healthDocFilter === 'Consulta' ? 'selected' : '') + '>Consulta</option><option value="Receita" ' + (state.healthDocFilter === 'Receita' ? 'selected' : '') + '>Receita</option><option value="Vacina" ' + (state.healthDocFilter === 'Vacina' ? 'selected' : '') + '>Vacina</option></select>';
-    html += '</div></div>';
+    html += '<select id="healthDocFilter" aria-label="Filtrar por tipo de documento"><option value="all">Todas categorias</option>';
+    docCats.forEach(function (dc) {
+      html += '<option value="' + esc(dc) + '" ' + (state.healthDocFilter === dc ? 'selected' : '') + '>' + esc(dc) + '</option>';
+    });
+    html += '</select></div></div>';
 
     if (filteredDocs.length) {
       html += '<div class="stack-sm">';

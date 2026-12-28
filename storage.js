@@ -100,6 +100,46 @@
     return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   }
 
+  var DEFAULT_EXPENSE_CATEGORIES = [
+    { name: 'Moradia', color: '#3b82f6' },
+    { name: 'Alimentação', color: '#10b981' },
+    { name: 'Transporte', color: '#f59e0b' },
+    { name: 'Saúde', color: '#ec4899' },
+    { name: 'Estudos', color: '#6366f1' },
+    { name: 'Lazer', color: '#8b5cf6' },
+    { name: 'Assinaturas', color: '#14b8a6' },
+    { name: 'Outros', color: '#64748b' }
+  ];
+
+  var DEFAULT_INCOME_CATEGORIES = [
+    { name: 'Salário', color: '#059669' },
+    { name: 'Freelance', color: '#0ea5e9' },
+    { name: 'Investimentos', color: '#14b8a6' },
+    { name: 'Reembolso', color: '#8b5cf6' },
+    { name: 'Outros', color: '#64748b' }
+  ];
+
+  var DEFAULT_STUDY_CATEGORIES = [
+    { name: 'Teoria', color: '#6366f1' },
+    { name: 'Prática', color: '#10b981' },
+    { name: 'Revisão', color: '#f59e0b' },
+    { name: 'Projeto', color: '#3b82f6' },
+    { name: 'Geral', color: '#64748b' }
+  ];
+
+  var DEFAULT_HEALTH_DOC_CATEGORIES = ['Exame', 'Consulta', 'Receita', 'Vacina'];
+
+  var DEFAULT_SYMPTOM_CATEGORIES = [
+    'Dor de cabeça', 'Fadiga', 'Tensão muscular', 'Insônia',
+    'Azia / Digestão', 'Alergia', 'Cólica', 'Ansiedade'
+  ];
+
+  function cloneCategoryObjects(list) {
+    return (list || []).map(function (c) {
+      return { name: String(c.name || ''), color: String(c.color || '#64748b') };
+    });
+  }
+
   function createEmptyData() {
     return {
       version: 1,
@@ -124,10 +164,15 @@
       ],
       quarterlyGoals: [],
       checkins: {},
+      studyCategories: cloneCategoryObjects(DEFAULT_STUDY_CATEGORIES),
       subjects: [],
       studyLogs: [],
+      expenseCategories: cloneCategoryObjects(DEFAULT_EXPENSE_CATEGORIES),
+      incomeCategories: cloneCategoryObjects(DEFAULT_INCOME_CATEGORIES),
       transactions: [],
       financeGoals: [],
+      healthDocCategories: DEFAULT_HEALTH_DOC_CATEGORIES.slice(),
+      symptomCategories: DEFAULT_SYMPTOM_CATEGORIES.slice(),
       wellnessLogs: {},
       healthDocs: [],
       workoutModalities: [
@@ -232,20 +277,20 @@
     };
 
     data.subjects = [
-      { id: 'sub_1', name: 'JavaScript & Web', color: '#3b82f6', weeklyGoalHours: 6 },
-      { id: 'sub_2', name: 'Inglês Técnico', color: '#10b981', weeklyGoalHours: 3 },
-      { id: 'sub_3', name: 'Banco de Dados', color: '#8b5cf6', weeklyGoalHours: 3 },
-      { id: 'sub_4', name: 'Matemática & Lógica', color: '#f59e0b', weeklyGoalHours: 2 }
+      { id: 'sub_1', name: 'JavaScript & Web', color: '#3b82f6', weeklyGoalHours: 6, category: 'Prática' },
+      { id: 'sub_2', name: 'Inglês Técnico', color: '#10b981', weeklyGoalHours: 3, category: 'Revisão' },
+      { id: 'sub_3', name: 'Banco de Dados', color: '#8b5cf6', weeklyGoalHours: 3, category: 'Teoria' },
+      { id: 'sub_4', name: 'Matemática & Lógica', color: '#f59e0b', weeklyGoalHours: 2, category: 'Teoria' }
     ];
 
     data.studyLogs = [
-      { id: 'sl_1', subjectId: 'sub_1', topic: 'Manipulação avançada de DOM e SVG', date: weekDays[0], minutes: 90, notes: 'Criando gráficos sem libs.' },
-      { id: 'sl_2', subjectId: 'sub_2', topic: 'Listening & Vocabulary (Tech podcasts)', date: weekDays[0], minutes: 45, notes: '' },
-      { id: 'sl_3', subjectId: 'sub_3', topic: 'Índices compostos e planos de execução', date: weekDays[1], minutes: 75, notes: 'EXPLAIN ANALYZE' },
-      { id: 'sl_4', subjectId: 'sub_1', topic: 'LocalStorage e arquitetura offline-first', date: weekDays[2], minutes: 105, notes: '' },
-      { id: 'sl_5', subjectId: 'sub_4', topic: 'Probabilidade e combinatória aplicada', date: weekDays[3], minutes: 60, notes: 'Lista de 12 exercícios.' },
-      { id: 'sl_6', subjectId: 'sub_2', topic: 'Reading: documentação oficial W3C', date: today, minutes: 40, notes: '' },
-      { id: 'sl_7', subjectId: 'sub_1', topic: 'Responsividade com CSS Grid e Flexbox', date: today, minutes: 80, notes: 'Layout mobile-first.' }
+      { id: 'sl_1', subjectId: 'sub_1', category: 'Projeto', topic: 'Manipulação avançada de DOM e SVG', date: weekDays[0], minutes: 90, notes: 'Criando gráficos sem libs.' },
+      { id: 'sl_2', subjectId: 'sub_2', category: 'Prática', topic: 'Listening & Vocabulary (Tech podcasts)', date: weekDays[0], minutes: 45, notes: '' },
+      { id: 'sl_3', subjectId: 'sub_3', category: 'Teoria', topic: 'Índices compostos e planos de execução', date: weekDays[1], minutes: 75, notes: 'EXPLAIN ANALYZE' },
+      { id: 'sl_4', subjectId: 'sub_1', category: 'Projeto', topic: 'LocalStorage e arquitetura offline-first', date: weekDays[2], minutes: 105, notes: '' },
+      { id: 'sl_5', subjectId: 'sub_4', category: 'Revisão', topic: 'Probabilidade e combinatória aplicada', date: weekDays[3], minutes: 60, notes: 'Lista de 12 exercícios.' },
+      { id: 'sl_6', subjectId: 'sub_2', category: 'Revisão', topic: 'Reading: documentação oficial W3C', date: today, minutes: 40, notes: '' },
+      { id: 'sl_7', subjectId: 'sub_1', category: 'Prática', topic: 'Responsividade com CSS Grid e Flexbox', date: today, minutes: 80, notes: 'Layout mobile-first.' }
     ];
 
     data.transactions = [
@@ -397,6 +442,37 @@
     }
   }
 
+  function normalizeNamedColorList(rawList, fallbackList) {
+    if (!Array.isArray(rawList) || !rawList.length) return cloneCategoryObjects(fallbackList);
+    var seen = {};
+    var out = [];
+    rawList.forEach(function (item) {
+      var name = typeof item === 'string' ? item.trim() : String((item && item.name) || '').trim();
+      if (!name) return;
+      var key = name.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      var color = (item && typeof item === 'object' && item.color) ? String(item.color) : '#64748b';
+      out.push({ name: name, color: color });
+    });
+    return out.length ? out : cloneCategoryObjects(fallbackList);
+  }
+
+  function normalizeStringList(rawList, fallbackList) {
+    if (!Array.isArray(rawList) || !rawList.length) return fallbackList.slice();
+    var seen = {};
+    var out = [];
+    rawList.forEach(function (item) {
+      var s = String(item || '').trim();
+      if (!s) return;
+      var key = s.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push(s);
+    });
+    return out.length ? out : fallbackList.slice();
+  }
+
   function normalizeData(parsed) {
     var base = createEmptyData();
     if (!parsed || typeof parsed !== 'object') return base;
@@ -411,10 +487,15 @@
     if (Array.isArray(parsed.areas) && parsed.areas.length) base.areas = parsed.areas;
     if (Array.isArray(parsed.quarterlyGoals)) base.quarterlyGoals = parsed.quarterlyGoals;
     if (parsed.checkins && typeof parsed.checkins === 'object') base.checkins = parsed.checkins;
+    base.studyCategories = normalizeNamedColorList(parsed.studyCategories, DEFAULT_STUDY_CATEGORIES);
     if (Array.isArray(parsed.subjects)) base.subjects = parsed.subjects;
     if (Array.isArray(parsed.studyLogs)) base.studyLogs = parsed.studyLogs;
+    base.expenseCategories = normalizeNamedColorList(parsed.expenseCategories, DEFAULT_EXPENSE_CATEGORIES);
+    base.incomeCategories = normalizeNamedColorList(parsed.incomeCategories, DEFAULT_INCOME_CATEGORIES);
     if (Array.isArray(parsed.transactions)) base.transactions = parsed.transactions;
     if (Array.isArray(parsed.financeGoals)) base.financeGoals = parsed.financeGoals;
+    base.healthDocCategories = normalizeStringList(parsed.healthDocCategories, DEFAULT_HEALTH_DOC_CATEGORIES);
+    base.symptomCategories = normalizeStringList(parsed.symptomCategories, DEFAULT_SYMPTOM_CATEGORIES);
     if (parsed.wellnessLogs && typeof parsed.wellnessLogs === 'object') base.wellnessLogs = parsed.wellnessLogs;
     if (Array.isArray(parsed.healthDocs)) base.healthDocs = parsed.healthDocs;
     if (Array.isArray(parsed.workoutModalities) && parsed.workoutModalities.length) {

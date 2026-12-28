@@ -16,9 +16,12 @@
     vidaAreaFilter: 'all',
     checkinDate: Store.toISODate(new Date()),
     studyFilterSubject: 'all',
+    studyFilterCategory: 'all',
     studyFilterPeriod: 'week',
+    studyChartGroupBy: 'subject',
     financeMonth: Store.toISODate(new Date()).slice(0, 7),
     financeTypeFilter: 'all',
+    financeCategoryFilter: 'all',
     wellnessDate: Store.toISODate(new Date()),
     healthDocFilter: 'all',
     healthDocSearch: '',
@@ -44,7 +47,7 @@
     { key: 'estressado', label: 'Estressado', icon: 'mood-stressed' }
   ];
 
-  var EXPENSE_CATEGORIES = [
+  var DEFAULT_EXPENSE_CATEGORIES = [
     { name: 'Moradia', color: '#3b82f6' },
     { name: 'Alimentação', color: '#10b981' },
     { name: 'Transporte', color: '#f59e0b' },
@@ -55,9 +58,25 @@
     { name: 'Outros', color: '#64748b' }
   ];
 
-  var INCOME_CATEGORIES = ['Salário', 'Freelance', 'Investimentos', 'Reembolso', 'Outros'];
+  var DEFAULT_INCOME_CATEGORIES = [
+    { name: 'Salário', color: '#059669' },
+    { name: 'Freelance', color: '#0ea5e9' },
+    { name: 'Investimentos', color: '#14b8a6' },
+    { name: 'Reembolso', color: '#8b5cf6' },
+    { name: 'Outros', color: '#64748b' }
+  ];
 
-  var COMMON_SYMPTOMS = [
+  var DEFAULT_STUDY_CATEGORIES = [
+    { name: 'Teoria', color: '#6366f1' },
+    { name: 'Prática', color: '#10b981' },
+    { name: 'Revisão', color: '#f59e0b' },
+    { name: 'Projeto', color: '#3b82f6' },
+    { name: 'Geral', color: '#64748b' }
+  ];
+
+  var DEFAULT_HEALTH_DOC_CATEGORIES = ['Exame', 'Consulta', 'Receita', 'Vacina'];
+
+  var DEFAULT_SYMPTOMS = [
     'Dor de cabeça', 'Fadiga', 'Tensão muscular', 'Insônia',
     'Azia / Digestão', 'Alergia', 'Cólica', 'Ansiedade'
   ];
@@ -330,13 +349,62 @@
     };
   }
 
-  function getCategoryColor(catName) {
-    var found = EXPENSE_CATEGORIES.find(function (c) { return c.name === catName; });
-    if (found) return found.color;
-    var palette = ['#0ea5e9', '#84cc16', '#f97316', '#a855f7', '#06b6d4'];
+  function getExpenseCategories() {
+    return (Array.isArray(state.data.expenseCategories) && state.data.expenseCategories.length)
+      ? state.data.expenseCategories
+      : DEFAULT_EXPENSE_CATEGORIES;
+  }
+
+  function getIncomeCategories() {
+    return (Array.isArray(state.data.incomeCategories) && state.data.incomeCategories.length)
+      ? state.data.incomeCategories
+      : DEFAULT_INCOME_CATEGORIES;
+  }
+
+  function getStudyCategories() {
+    return (Array.isArray(state.data.studyCategories) && state.data.studyCategories.length)
+      ? state.data.studyCategories
+      : DEFAULT_STUDY_CATEGORIES;
+  }
+
+  function getHealthDocCategories() {
+    return (Array.isArray(state.data.healthDocCategories) && state.data.healthDocCategories.length)
+      ? state.data.healthDocCategories
+      : DEFAULT_HEALTH_DOC_CATEGORIES;
+  }
+
+  function getSymptomCategories() {
+    return (Array.isArray(state.data.symptomCategories) && state.data.symptomCategories.length)
+      ? state.data.symptomCategories
+      : DEFAULT_SYMPTOMS;
+  }
+
+  function hashColor(name) {
+    var palette = ['#0ea5e9', '#84cc16', '#f97316', '#a855f7', '#06b6d4', '#14b8a6'];
+    var s = String(name || '');
     var hash = 0;
-    for (var i = 0; i < catName.length; i++) hash = (hash * 31 + catName.charCodeAt(i)) % palette.length;
+    for (var i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % palette.length;
     return palette[Math.abs(hash)];
+  }
+
+  function getCategoryColor(catName, txType) {
+    var nameLower = String(catName || '').toLowerCase();
+    var lists = txType === 'income'
+      ? [getIncomeCategories(), getExpenseCategories()]
+      : txType === 'expense'
+        ? [getExpenseCategories(), getIncomeCategories()]
+        : [getExpenseCategories(), getIncomeCategories()];
+    for (var l = 0; l < lists.length; l++) {
+      var found = lists[l].find(function (c) { return String(c.name || '').toLowerCase() === nameLower; });
+      if (found && found.color) return found.color;
+    }
+    return hashColor(catName);
+  }
+
+  function getStudyCategoryColor(catName) {
+    var nameLower = String(catName || '').toLowerCase();
+    var found = getStudyCategories().find(function (c) { return String(c.name || '').toLowerCase() === nameLower; });
+    return (found && found.color) || hashColor(catName);
   }
 
   function getGoalProgress(goal) {
@@ -556,9 +624,13 @@
     Icons: Icons,
     esc: esc,
     MOODS: MOODS,
-    EXPENSE_CATEGORIES: EXPENSE_CATEGORIES,
-    INCOME_CATEGORIES: INCOME_CATEGORIES,
-    COMMON_SYMPTOMS: COMMON_SYMPTOMS,
+    getExpenseCategories: getExpenseCategories,
+    getIncomeCategories: getIncomeCategories,
+    getStudyCategories: getStudyCategories,
+    getHealthDocCategories: getHealthDocCategories,
+    getSymptomCategories: getSymptomCategories,
+    getCategoryColor: getCategoryColor,
+    getStudyCategoryColor: getStudyCategoryColor,
     saveAndRender: saveAndRender,
     persistData: persistData,
     showToast: showToast,

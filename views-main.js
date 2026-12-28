@@ -10,6 +10,8 @@
     var showToast = ctx.showToast;
     var getAreaById = ctx.getAreaById;
     var getSubjectById = ctx.getSubjectById;
+    var getStudyCategories = ctx.getStudyCategories;
+    var getStudyCategoryColor = ctx.getStudyCategoryColor;
     var getGoalProgress = ctx.getGoalProgress;
     var getBodyGoalProgress = ctx.getBodyGoalProgress;
     var getWeekStats = ctx.getWeekStats;
@@ -311,11 +313,14 @@
     html += '</article>';
 
     html += '<article class="card">';
-    html += '<div class="card-header"><div><h2 class="card-title">' + Icons.svg('layers') + ' Áreas da Vida</h2><p class="card-subtitle">Organize suas metas por pilar</p></div>';
+    html += '<div class="card-header"><div><h2 class="card-title">' + Icons.svg('layers') + ' Áreas da Vida</h2><p class="card-subtitle">Clique para editar ou crie novos pilares</p></div>';
     html += '<button class="btn btn-soft btn-sm" data-open-modal="area">+ Área</button></div>';
     html += '<div class="area-tabs">';
     state.data.areas.forEach(function (a) {
-      html += '<span class="pill pill-accent" style="border-color:' + esc(a.color) + '66"><span class="pill-dot" style="background:' + esc(a.color) + '"></span>' + Icons.svg(a.icon, 'ui-ico-sm') + ' ' + esc(a.name) + '</span>';
+      html += '<span class="pill pill-accent" style="border-color:' + esc(a.color) + '66; padding:3px 6px 3px 10px;">';
+      html += '<button type="button" class="pill-inline-btn" data-edit-area="' + esc(a.id) + '" title="Editar área ' + esc(a.name) + '"><span class="pill-dot" style="background:' + esc(a.color) + '"></span>' + Icons.svg(a.icon, 'ui-ico-sm') + ' ' + esc(a.name) + '</button>';
+      html += '<button type="button" class="pill-remove-btn" data-del-area="' + esc(a.id) + '" title="Remover área" aria-label="Remover área ' + esc(a.name) + '">' + Icons.svg('x', 'ui-ico-sm') + '</button>';
+      html += '</span>';
     });
     html += '</div>';
     html += '</article>';
@@ -430,13 +435,17 @@
     var monthPrefix = state.today.slice(0, 7);
 
     var weekTotalMins = week.totalStudyMinutes;
+    var studyCats = getStudyCategories();
     var allLogs = state.data.studyLogs.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
     var filteredLogs = allLogs.filter(function (l) {
+      var sub = getSubjectById(l.subjectId);
+      var logCat = l.category || sub.category || 'Geral';
       var subOk = state.studyFilterSubject === 'all' || l.subjectId === state.studyFilterSubject;
+      var catOk = state.studyFilterCategory === 'all' || logCat === state.studyFilterCategory;
       var perOk = true;
       if (state.studyFilterPeriod === 'week') perOk = week.weekDays.indexOf(l.date) !== -1;
       else if (state.studyFilterPeriod === 'month') perOk = l.date.slice(0, 7) === monthPrefix;
-      return subOk && perOk;
+      return subOk && catOk && perOk;
     });
 
     var filteredMins = filteredLogs.reduce(function (s, l) { return s + (Number(l.minutes) || 0); }, 0);
@@ -451,6 +460,7 @@
     html += '<span class="pill">Sessões filtradas: ' + filteredLogs.length + ' (' + esc(Store.formatDuration(filteredMins)) + ')</span>';
     html += '</div>';
     html += '<div class="card-actions">';
+    html += '<button class="btn btn-soft" data-open-modal="studyCategories">Categorias</button>';
     html += '<button class="btn btn-soft" data-open-modal="subject">+ Matéria</button>';
     html += '<button class="btn btn-primary" data-open-modal="study">+ Registrar estudo</button>';
     html += '</div>';
@@ -459,7 +469,9 @@
     // Charts
     html += '<div class="grid-2">';
     html += '<article class="card"><div class="card-header"><div><h2 class="card-title">' + Icons.svg('bar-chart') + ' Horas na Semana</h2><p class="card-subtitle">Distribuição diária (Seg a Dom)</p></div></div><div class="chart-box" id="studyWeekChart"></div></article>';
-    html += '<article class="card"><div class="card-header"><div><h2 class="card-title">' + Icons.svg('pie-chart') + ' Tempo por Matéria</h2><p class="card-subtitle">Baseado no período filtrado</p></div></div><div class="chart-box" id="studySubjectChart"></div></article>';
+    html += '<article class="card"><div class="card-header"><div><h2 class="card-title">' + Icons.svg('pie-chart') + ' Distribuição dos Estudos</h2><p class="card-subtitle">Baseado no período filtrado</p></div>';
+    html += '<select id="studyChartGroupBy" aria-label="Agrupar gráfico de estudos" style="width:auto"><option value="subject" ' + (state.studyChartGroupBy !== 'category' ? 'selected' : '') + '>Por matéria</option><option value="category" ' + (state.studyChartGroupBy === 'category' ? 'selected' : '') + '>Por categoria</option></select>';
+    html += '</div><div class="chart-box" id="studySubjectChart"></div></article>';
     html += '</div>';
 
     // Minhas Matérias e Metas
@@ -478,7 +490,7 @@
         var pct = Math.min(100, Math.round((subWeekMins / goalMins) * 100));
         html += '<div class="row-item" style="flex-direction:column; align-items:stretch;">';
         html += '<div class="row-item-head">';
-        html += '<div><span class="pill-dot" style="display:inline-block; background:' + esc(sub.color) + '; margin-right:6px;" aria-hidden="true"></span><strong>' + esc(sub.name) + '</strong> <small class="text-muted">(Total: ' + esc(Store.formatDuration(subTotalMins)) + ')</small></div>';
+        html += '<div><span class="pill-dot" style="display:inline-block; background:' + esc(sub.color) + '; margin-right:6px;" aria-hidden="true"></span><strong>' + esc(sub.name) + '</strong>' + (sub.category ? ' <span class="pill">' + esc(sub.category) + '</span>' : '') + ' <small class="text-muted">(Total: ' + esc(Store.formatDuration(subTotalMins)) + ')</small></div>';
         html += '<div class="card-actions"><button class="btn btn-sm" data-edit-subject="' + esc(sub.id) + '">Editar</button><button class="icon-btn icon-btn-sm" data-del-subject="' + esc(sub.id) + '" title="Excluir matéria" aria-label="Excluir matéria ' + esc(sub.name) + '">' + Icons.svg('trash', 'ui-ico-sm') + '</button></div>';
         html += '</div>';
         html += '<div class="progress-wrap"><div class="progress-meta"><span>Semana: ' + esc(Store.formatDuration(subWeekMins)) + '</span><span>Meta: ' + esc(sub.weeklyGoalHours) + 'h (' + pct + '%)</span></div>';
@@ -500,15 +512,21 @@
     state.data.subjects.forEach(function (s) {
       html += '<option value="' + esc(s.id) + '" ' + (state.studyFilterSubject === s.id ? 'selected' : '') + '>' + esc(s.name) + '</option>';
     });
+    html += '</select>';
+    html += '<select id="studyFilterCategory" aria-label="Filtrar por categoria"><option value="all">Todas categorias</option>';
+    studyCats.forEach(function (c) {
+      html += '<option value="' + esc(c.name) + '" ' + (state.studyFilterCategory === c.name ? 'selected' : '') + '>' + esc(c.name) + '</option>';
+    });
     html += '</select></div></div>';
 
     if (filteredLogs.length) {
       html += '<div class="stack-sm">';
       filteredLogs.forEach(function (log) {
         var sub = getSubjectById(log.subjectId);
+        var logCat = log.category || sub.category || '';
         html += '<div class="row-item">';
         html += '<div class="row-item-main">';
-        html += '<div class="row-item-title"><span class="pill pill-accent" style="border-color:' + esc(sub.color) + '66"><span class="pill-dot" style="background:' + esc(sub.color) + '"></span>' + esc(sub.name) + '</span> ' + esc(log.topic) + '</div>';
+        html += '<div class="row-item-title"><span class="pill pill-accent" style="border-color:' + esc(sub.color) + '66"><span class="pill-dot" style="background:' + esc(sub.color) + '"></span>' + esc(sub.name) + '</span>' + (logCat ? ' <span class="pill"><span class="pill-dot" style="background:' + esc(getStudyCategoryColor(logCat)) + '"></span>' + esc(logCat) + '</span>' : '') + ' ' + esc(log.topic) + '</div>';
         html += '<div class="row-item-sub">' + Icons.svg('calendar', 'ui-ico-sm') + ' ' + esc(Store.formatDateBR(log.date)) + ' • ' + Icons.svg('clock', 'ui-ico-sm') + ' ' + esc(Store.formatDuration(log.minutes)) + (log.notes ? ' • ' + esc(log.notes) : '') + '</div>';
         html += '</div>';
         html += '<div class="row-item-right"><button class="btn btn-sm" data-edit-study="' + esc(log.id) + '">Editar</button><button class="icon-btn icon-btn-sm" data-del-study="' + esc(log.id) + '" title="Excluir sessão" aria-label="Excluir sessão ' + esc(log.topic) + '">' + Icons.svg('trash', 'ui-ico-sm') + '</button></div>';
@@ -530,14 +548,27 @@
       formatValue: function (v) { return v > 0 ? v.toFixed(1) + 'h' : '0'; }
     });
 
-    var bySub = {};
-    filteredLogs.forEach(function (l) {
-      bySub[l.subjectId] = (bySub[l.subjectId] || 0) + (Number(l.minutes) || 0);
-    });
-    var donutItems = Object.keys(bySub).map(function (sid) {
-      var s = getSubjectById(sid);
-      return { label: s.name, value: bySub[sid], color: s.color };
-    }).sort(function (a, b) { return b.value - a.value; });
+    var donutItems;
+    if (state.studyChartGroupBy === 'category') {
+      var byCat = {};
+      filteredLogs.forEach(function (l) {
+        var sub = getSubjectById(l.subjectId);
+        var cat = l.category || sub.category || 'Geral';
+        byCat[cat] = (byCat[cat] || 0) + (Number(l.minutes) || 0);
+      });
+      donutItems = Object.keys(byCat).map(function (cname) {
+        return { label: cname, value: byCat[cname], color: getStudyCategoryColor(cname) };
+      }).sort(function (a, b) { return b.value - a.value; });
+    } else {
+      var bySub = {};
+      filteredLogs.forEach(function (l) {
+        bySub[l.subjectId] = (bySub[l.subjectId] || 0) + (Number(l.minutes) || 0);
+      });
+      donutItems = Object.keys(bySub).map(function (sid) {
+        var s = getSubjectById(sid);
+        return { label: s.name, value: bySub[sid], color: s.color };
+      }).sort(function (a, b) { return b.value - a.value; });
+    }
 
     Charts.renderDonutChart(document.getElementById('studySubjectChart'), donutItems, {
       centerTitle: 'Total',
@@ -546,12 +577,20 @@
       emptyText: 'Sem sessões no filtro atual.'
     });
 
+    document.getElementById('studyChartGroupBy').addEventListener('change', function (e) {
+      state.studyChartGroupBy = e.target.value;
+      renderEstudos();
+    });
     document.getElementById('studyFilterPeriod').addEventListener('change', function (e) {
       state.studyFilterPeriod = e.target.value;
       renderEstudos();
     });
     document.getElementById('studyFilterSubject').addEventListener('change', function (e) {
       state.studyFilterSubject = e.target.value;
+      renderEstudos();
+    });
+    document.getElementById('studyFilterCategory').addEventListener('change', function (e) {
+      state.studyFilterCategory = e.target.value;
       renderEstudos();
     });
   }

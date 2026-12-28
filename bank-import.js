@@ -382,34 +382,67 @@
     };
   }
 
-  function suggestCategory(description, type, rawCategory) {
+  function findCustomCategoryMatch(normText, list) {
+    if (!Array.isArray(list) || !list.length) return '';
+    for (var i = 0; i < list.length; i++) {
+      var name = typeof list[i] === 'string' ? list[i] : (list[i] && list[i].name);
+      var normName = normalizeText(name);
+      if (!normName || normName === 'outros' || normName.length < 4) continue;
+      if (normText.indexOf(normName) !== -1) return name;
+      var words = normName.split(' ').filter(function (w) { return w.length >= 4 && w !== 'para'; });
+      if (words.length && words.every(function (w) { return normText.indexOf(w) !== -1; })) {
+        return name;
+      }
+    }
+    return '';
+  }
+
+  function hasCategory(list, catName) {
+    if (!Array.isArray(list) || !list.length) return true;
+    var target = normalizeText(catName);
+    return list.some(function (c) {
+      var n = typeof c === 'string' ? c : (c && c.name);
+      return normalizeText(n) === target;
+    });
+  }
+
+  function suggestCategory(description, type, rawCategory, customCats) {
     var norm = normalizeText(description + ' ' + (rawCategory || ''));
+    var avail = customCats
+      ? (type === 'income' ? customCats.income : customCats.expense)
+      : null;
+
+    var customHit = findCustomCategoryMatch(norm, avail);
+    if (customHit) return customHit;
+
+    var pick = '';
     if (type === 'income') {
-      if (/(salario|pro labore|pro-labore|folha|remuneracao|13o|adiantamento salarial)/.test(norm)) return 'Salário';
-      if (/(freela|freelance|consultoria|nota fiscal|servico)/.test(norm)) return 'Freelance';
-      if (/(rendimento|dividendo|jcp|cdb|tesouro|fii|juros|resgate)/.test(norm)) return 'Investimentos';
-      if (/(reembolso|estorno|devolucao|cashback)/.test(norm)) return 'Reembolso';
-      return 'Outros';
+      if (/(salario|pro labore|pro-labore|folha|remuneracao|13o|adiantamento salarial)/.test(norm)) pick = 'Salário';
+      else if (/(freela|freelance|consultoria|nota fiscal|servico)/.test(norm)) pick = 'Freelance';
+      else if (/(rendimento|dividendo|jcp|cdb|tesouro|fii|juros|resgate)/.test(norm)) pick = 'Investimentos';
+      else if (/(reembolso|estorno|devolucao|cashback)/.test(norm)) pick = 'Reembolso';
+      else pick = 'Outros';
+      return hasCategory(avail, pick) ? pick : 'Outros';
     }
 
-    if (/(aluguel|condominio|iptu|energia|luz|enel|cemig|copel|celesc|agua|sabesp|sanepar|comgas|gas|internet|vivo|claro|tim|oi|residencia|casa)/.test(norm)) return 'Moradia';
-    if (/(mercado|supermercado|hipermercado|atacadao|assai|carrefour|pao de acucar|hortifruti|padaria|acougue|ifood|rappi|ubereats|ze delivery|restaurante|lanchonete|cafe|cafeteria|burger|mcdonald|pizza|sushi|alimentacao)/.test(norm)) return 'Alimentação';
-    if (/(uber|99app|99 pop|cabify|taxi|posto|combustivel|gasolina|etanol|shell|ipiranga|estacionamento|pedagio|sem parar|veloe|metro|onibus|bilhete|passagem|azul|gol|latam|transporte)/.test(norm)) return 'Transporte';
-    if (/(farmacia|drogaria|droga raia|drogasil|pague menos|panvel|hospital|clinica|laboratorio|fleury|exame|medico|dentista|psicolog|terapia|academia|smart fit|bluefit|yoga|pilates|unimed|amil|sulamerica|saude)/.test(norm)) return 'Saúde';
-    if (/(livro|livraria|saraiva|udemy|alura|rocketseat|coursera|hotmart|faculdade|universidade|escola|curso|ingles|papelaria|educacao)/.test(norm)) return 'Estudos';
-    if (/(netflix|spotify|youtube|icloud|prime video|disney|max|hbo|globoplay|adobe|chatgpt|openai|microsoft|canva|assinatura)/.test(norm)) return 'Assinaturas';
-    if (/(cinema|ingresso|teatro|show|bar|pub|chopp|viagem|hotel|airbnb|booking|steam|playstation|xbox|nintendo|lazer)/.test(norm)) return 'Lazer';
-
-    if (rawCategory) {
+    if (/(aluguel|condominio|iptu|energia|luz|enel|cemig|copel|celesc|agua|sabesp|sanepar|comgas|gas|internet|vivo|claro|tim|oi|residencia|casa)/.test(norm)) pick = 'Moradia';
+    else if (/(mercado|supermercado|hipermercado|atacadao|assai|carrefour|pao de acucar|hortifruti|padaria|acougue|ifood|rappi|ubereats|ze delivery|restaurante|lanchonete|cafe|cafeteria|burger|mcdonald|pizza|sushi|alimentacao)/.test(norm)) pick = 'Alimentação';
+    else if (/(uber|99app|99 pop|cabify|taxi|posto|combustivel|gasolina|etanol|shell|ipiranga|estacionamento|pedagio|sem parar|veloe|metro|onibus|bilhete|passagem|azul|gol|latam|transporte)/.test(norm)) pick = 'Transporte';
+    else if (/(farmacia|drogaria|droga raia|drogasil|pague menos|panvel|hospital|clinica|laboratorio|fleury|exame|medico|dentista|psicolog|terapia|academia|smart fit|bluefit|yoga|pilates|unimed|amil|sulamerica|saude)/.test(norm)) pick = 'Saúde';
+    else if (/(livro|livraria|saraiva|udemy|alura|rocketseat|coursera|hotmart|faculdade|universidade|escola|curso|ingles|papelaria|educacao)/.test(norm)) pick = 'Estudos';
+    else if (/(netflix|spotify|youtube|icloud|prime video|disney|max|hbo|globoplay|adobe|chatgpt|openai|microsoft|canva|assinatura)/.test(norm)) pick = 'Assinaturas';
+    else if (/(cinema|ingresso|teatro|show|bar|pub|chopp|viagem|hotel|airbnb|booking|steam|playstation|xbox|nintendo|lazer)/.test(norm)) pick = 'Lazer';
+    else if (rawCategory) {
       var rc = normalizeText(rawCategory);
-      if (rc.indexOf('restaur') !== -1 || rc.indexOf('supermerc') !== -1) return 'Alimentação';
-      if (rc.indexOf('transp') !== -1) return 'Transporte';
-      if (rc.indexOf('saude') !== -1) return 'Saúde';
-      if (rc.indexOf('casa') !== -1 || rc.indexOf('morad') !== -1) return 'Moradia';
-      if (rc.indexOf('educ') !== -1) return 'Estudos';
-      if (rc.indexOf('lazer') !== -1) return 'Lazer';
+      if (rc.indexOf('restaur') !== -1 || rc.indexOf('supermerc') !== -1) pick = 'Alimentação';
+      else if (rc.indexOf('transp') !== -1) pick = 'Transporte';
+      else if (rc.indexOf('saude') !== -1) pick = 'Saúde';
+      else if (rc.indexOf('casa') !== -1 || rc.indexOf('morad') !== -1) pick = 'Moradia';
+      else if (rc.indexOf('educ') !== -1) pick = 'Estudos';
+      else if (rc.indexOf('lazer') !== -1) pick = 'Lazer';
     }
-    return 'Outros';
+    if (!pick) pick = 'Outros';
+    return hasCategory(avail, pick) ? pick : 'Outros';
   }
 
   function isLikelyBillPaymentOrInternal(item) {
@@ -442,11 +475,11 @@
     });
   }
 
-  function enrichItems(items, existingTransactions) {
+  function enrichItems(items, existingTransactions, customCats) {
     return (items || []).map(function (it, idx) {
       var billPay = isLikelyBillPaymentOrInternal(it);
       var dup = isDuplicateItem(it, existingTransactions);
-      var category = suggestCategory(it.description, it.type, it.rawCategory);
+      var category = suggestCategory(it.description, it.type, it.rawCategory, customCats);
       return {
         index: idx,
         date: it.date,

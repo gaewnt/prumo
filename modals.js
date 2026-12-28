@@ -6,12 +6,88 @@
     var Icons = ctx.Icons;
     var esc = ctx.esc;
     var MOODS = ctx.MOODS;
-    var EXPENSE_CATEGORIES = ctx.EXPENSE_CATEGORIES;
-    var INCOME_CATEGORIES = ctx.INCOME_CATEGORIES;
+    var getExpenseCategories = ctx.getExpenseCategories;
+    var getIncomeCategories = ctx.getIncomeCategories;
+    var getStudyCategories = ctx.getStudyCategories;
+    var getHealthDocCategories = ctx.getHealthDocCategories;
+    var getSymptomCategories = ctx.getSymptomCategories;
     var saveAndRender = ctx.saveAndRender;
+    var persistData = ctx.persistData;
     var showToast = ctx.showToast;
     var getOrInitWellness = ctx.getOrInitWellness;
     var getOrInitCheckin = ctx.getOrInitCheckin;
+
+  function addCategoryItem(arrKey, name, color, withColor) {
+    var clean = String(name || '').trim();
+    if (!clean) return '';
+    if (!Array.isArray(state.data[arrKey])) state.data[arrKey] = [];
+    var list = state.data[arrKey];
+    var lower = clean.toLowerCase();
+    var existing = list.find(function (item) {
+      var n = typeof item === 'string' ? item : item.name;
+      return String(n || '').toLowerCase() === lower;
+    });
+    if (existing) {
+      return typeof existing === 'string' ? existing : existing.name;
+    }
+    if (withColor) {
+      list.push({ name: clean, color: color || '#0f766e' });
+    } else {
+      list.push(clean);
+    }
+    persistData(false);
+    return clean;
+  }
+
+  function renderInlineCatAdder(prefix, withColor, placeholder) {
+    var html = '<div class="inline-cat-adder" id="' + prefix + 'NewCatBox" hidden>';
+    html += '<input class="input" id="' + prefix + 'NewCatName" placeholder="' + esc(placeholder || 'Nome da nova categoria') + '">';
+    if (withColor) {
+      html += '<input type="color" class="input inline-color-input" id="' + prefix + 'NewCatColor" value="#0f766e" aria-label="Cor da categoria" title="Cor da categoria">';
+    }
+    html += '<button type="button" class="btn btn-soft btn-sm" id="' + prefix + 'NewCatSave">Criar</button>';
+    html += '</div>';
+    return html;
+  }
+
+  function bindInlineCatAdder(opts) {
+    var prefix = opts.prefix;
+    var toggleBtn = document.getElementById(prefix + 'NewCatToggle');
+    var box = document.getElementById(prefix + 'NewCatBox');
+    var nameInp = document.getElementById(prefix + 'NewCatName');
+    var colorInp = opts.withColor ? document.getElementById(prefix + 'NewCatColor') : null;
+    var saveBtn = document.getElementById(prefix + 'NewCatSave');
+    if (!toggleBtn || !box || !nameInp || !saveBtn) return;
+
+    toggleBtn.addEventListener('click', function () {
+      box.hidden = !box.hidden;
+      if (!box.hidden) nameInp.focus();
+    });
+
+    function commitNew() {
+      var rawName = nameInp.value.trim();
+      if (!rawName) {
+        showToast('Digite um nome para a categoria.');
+        nameInp.focus();
+        return;
+      }
+      var targetArr = typeof opts.getArrayKey === 'function' ? opts.getArrayKey() : opts.arrayKey;
+      var color = colorInp ? colorInp.value : '#0f766e';
+      var savedName = addCategoryItem(targetArr, rawName, color, opts.withColor);
+      nameInp.value = '';
+      box.hidden = true;
+      if (typeof opts.onCreated === 'function') opts.onCreated(savedName);
+      showToast('Categoria "' + savedName + '" adicionada!');
+    }
+
+    saveBtn.addEventListener('click', commitNew);
+    nameInp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitNew();
+      }
+    });
+  }
   // ==================== MODALS ====================
   var lastFocusedElement = null;
 
@@ -154,24 +230,55 @@
       return;
     }
     var html = '<form id="modalStudyForm" class="form-grid">';
-    html += '<div class="form-field"><label>Matéria</label><select id="msSubject">';
+    html += '<div class="form-field"><label for="msSubject">Matéria</label><select id="msSubject">';
     state.data.subjects.forEach(function (s) {
       html += '<option value="' + esc(s.id) + '" ' + (item && item.subjectId === s.id ? 'selected' : '') + '>' + esc(s.name) + '</option>';
     });
     html += '</select></div>';
-    html += '<div class="form-field"><label>Data</label><input type="date" class="input" id="msDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
-    html += '<div class="form-field full"><label>O que você estudou?</label><input class="input" id="msTopic" value="' + esc(item ? item.topic : '') + '" placeholder="Ex: Funções assíncronas e Promises" required></div>';
-    html += '<div class="form-field"><label>Duração (minutos)</label><input type="number" min="1" class="input" id="msMinutes" value="' + esc(item ? item.minutes : 60) + '" required></div>';
-    html += '<div class="form-field"><label>Anotações (opcional)</label><input class="input" id="msNotes" value="' + esc(item ? item.notes || '' : '') + '" placeholder="Resumo ou pendências"></div>';
+    html += '<div class="form-field"><label for="msDate">Data</label><input type="date" class="input" id="msDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
+    html += '<div class="form-field full"><div class="field-label-row"><label for="msCategory">Categoria</label><button type="button" class="inline-link-btn" id="msNewCatToggle">+ Nova categoria</button></div><select id="msCategory"></select>' + renderInlineCatAdder('ms', true, 'Ex: Simulado, Faculdade, Concurso...') + '</div>';
+    html += '<div class="form-field full"><label for="msTopic">O que você estudou?</label><input class="input" id="msTopic" value="' + esc(item ? item.topic : '') + '" placeholder="Ex: Funções assíncronas e Promises" required></div>';
+    html += '<div class="form-field"><label for="msMinutes">Duração (minutos)</label><input type="number" min="1" class="input" id="msMinutes" value="' + esc(item ? item.minutes : 60) + '" required></div>';
+    html += '<div class="form-field"><label for="msNotes">Anotações (opcional)</label><input class="input" id="msNotes" value="' + esc(item ? item.notes || '' : '') + '" placeholder="Resumo ou pendências"></div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">' + (item ? 'Salvar' : 'Registrar') + '</button></div>';
     html += '</form>';
     openModal(item ? 'Editar sessão de estudo' : 'Registrar estudo', html);
+
+    function syncStudyCatOptions(selectedCat) {
+      var sel = document.getElementById('msCategory');
+      var cats = getStudyCategories();
+      var chosenSub = state.data.subjects.find(function (s) { return s.id === document.getElementById('msSubject').value; });
+      var target = selectedCat || (item && item.category) || (chosenSub && chosenSub.category) || (cats[0] && cats[0].name) || 'Geral';
+      var names = cats.map(function (c) { return c.name; });
+      if (target && names.indexOf(target) === -1) names.unshift(target);
+      sel.innerHTML = names.map(function (name) {
+        return '<option value="' + esc(name) + '" ' + (name === target ? 'selected' : '') + '>' + esc(name) + '</option>';
+      }).join('');
+    }
+    syncStudyCatOptions();
+
+    if (!item) {
+      document.getElementById('msSubject').addEventListener('change', function () {
+        var sub = state.data.subjects.find(function (s) { return s.id === this.value; }.bind(this));
+        if (sub && sub.category) syncStudyCatOptions(sub.category);
+      });
+    }
+
+    bindInlineCatAdder({
+      prefix: 'ms',
+      withColor: true,
+      arrayKey: 'studyCategories',
+      onCreated: function (savedName) {
+        syncStudyCatOptions(savedName);
+      }
+    });
 
     document.getElementById('modalStudyForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var payload = {
         id: item ? item.id : Store.uid('sl'),
         subjectId: document.getElementById('msSubject').value,
+        category: document.getElementById('msCategory').value || 'Geral',
         date: document.getElementById('msDate').value,
         topic: document.getElementById('msTopic').value.trim(),
         minutes: Math.max(1, Number(document.getElementById('msMinutes').value) || 30),
@@ -191,12 +298,34 @@
   function openSubjectModal(editId) {
     var item = editId ? state.data.subjects.find(function (s) { return s.id === editId; }) : null;
     var html = '<form id="modalSubjectForm" class="form-grid">';
-    html += '<div class="form-field full"><label>Nome da matéria</label><input class="input" id="msubName" value="' + esc(item ? item.name : '') + '" placeholder="Ex: Física, Espanhol, React..." required></div>';
-    html += '<div class="form-field"><label>Meta semanal (horas)</label><input type="number" min="0.5" step="0.5" class="input" id="msubGoal" value="' + esc(item ? item.weeklyGoalHours : 4) + '" required></div>';
-    html += '<div class="form-field"><label>Cor</label><input type="color" class="input" id="msubColor" value="' + esc(item ? item.color : '#3b82f6') + '" style="padding:4px;"></div>';
+    html += '<div class="form-field full"><label for="msubName">Nome da matéria</label><input class="input" id="msubName" value="' + esc(item ? item.name : '') + '" placeholder="Ex: Física, Espanhol, React..." required></div>';
+    html += '<div class="form-field"><label for="msubGoal">Meta semanal (horas)</label><input type="number" min="0.5" step="0.5" class="input" id="msubGoal" value="' + esc(item ? item.weeklyGoalHours : 4) + '" required></div>';
+    html += '<div class="form-field"><label for="msubColor">Cor</label><input type="color" class="input" id="msubColor" value="' + esc(item ? item.color : '#3b82f6') + '" style="padding:4px;"></div>';
+    html += '<div class="form-field full"><div class="field-label-row"><label for="msubCategory">Categoria padrão</label><button type="button" class="inline-link-btn" id="msubNewCatToggle">+ Nova categoria</button></div><select id="msubCategory"></select>' + renderInlineCatAdder('msub', true, 'Ex: Faculdade, Concurso, Idiomas...') + '</div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Salvar matéria</button></div>';
     html += '</form>';
     openModal(item ? 'Editar matéria' : 'Nova matéria', html);
+
+    function syncSubCatOptions(selectedCat) {
+      var sel = document.getElementById('msubCategory');
+      var cats = getStudyCategories();
+      var target = selectedCat || (item && item.category) || (cats[0] && cats[0].name) || 'Geral';
+      var names = cats.map(function (c) { return c.name; });
+      if (target && names.indexOf(target) === -1) names.unshift(target);
+      sel.innerHTML = names.map(function (name) {
+        return '<option value="' + esc(name) + '" ' + (name === target ? 'selected' : '') + '>' + esc(name) + '</option>';
+      }).join('');
+    }
+    syncSubCatOptions();
+
+    bindInlineCatAdder({
+      prefix: 'msub',
+      withColor: true,
+      arrayKey: 'studyCategories',
+      onCreated: function (savedName) {
+        syncSubCatOptions(savedName);
+      }
+    });
 
     document.getElementById('modalSubjectForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -204,7 +333,8 @@
         id: item ? item.id : Store.uid('sub'),
         name: document.getElementById('msubName').value.trim(),
         weeklyGoalHours: Math.max(0.5, Number(document.getElementById('msubGoal').value) || 2),
-        color: document.getElementById('msubColor').value
+        color: document.getElementById('msubColor').value,
+        category: document.getElementById('msubCategory').value || 'Geral'
       };
       if (item) Object.assign(item, payload);
       else state.data.subjects.push(payload);
@@ -217,25 +347,43 @@
   function openTransactionModal(editId) {
     var item = editId ? state.data.transactions.find(function (t) { return t.id === editId; }) : null;
     var html = '<form id="modalTxForm" class="form-grid">';
-    html += '<div class="form-field"><label>Tipo</label><select id="mtxType"><option value="expense" ' + (!item || item.type === 'expense' ? 'selected' : '') + '>Despesa</option><option value="income" ' + (item && item.type === 'income' ? 'selected' : '') + '>Receita</option></select></div>';
-    html += '<div class="form-field"><label>Data</label><input type="date" class="input" id="mtxDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
-    html += '<div class="form-field full"><label>Descrição</label><input class="input" id="mtxDesc" value="' + esc(item ? item.description : '') + '" placeholder="Ex: Supermercado, Salário..." required></div>';
-    html += '<div class="form-field"><label>Valor (R$)</label><input type="number" step="0.01" min="0.01" class="input" id="mtxAmount" value="' + esc(item ? item.amount : '') + '" required></div>';
-    html += '<div class="form-field"><label>Categoria</label><select id="mtxCategory"></select></div>';
+    html += '<div class="form-field"><label for="mtxType">Tipo</label><select id="mtxType"><option value="expense" ' + (!item || item.type === 'expense' ? 'selected' : '') + '>Despesa</option><option value="income" ' + (item && item.type === 'income' ? 'selected' : '') + '>Receita</option></select></div>';
+    html += '<div class="form-field"><label for="mtxDate">Data</label><input type="date" class="input" id="mtxDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
+    html += '<div class="form-field full"><label for="mtxDesc">Descrição</label><input class="input" id="mtxDesc" value="' + esc(item ? item.description : '') + '" placeholder="Ex: Supermercado, Combustível, Reserva..." required></div>';
+    html += '<div class="form-field"><label for="mtxAmount">Valor (R$)</label><input type="number" step="0.01" min="0.01" class="input" id="mtxAmount" value="' + esc(item ? item.amount : '') + '" required></div>';
+    html += '<div class="form-field"><div class="field-label-row"><label for="mtxCategory">Categoria</label><button type="button" class="inline-link-btn" id="mtxNewCatToggle">+ Nova categoria</button></div><select id="mtxCategory"></select></div>';
+    html += '<div class="form-field full">' + renderInlineCatAdder('mtx', true, 'Ex: Reserva de emergência, Combustível, Seguro...') + '</div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Salvar lançamento</button></div>';
     html += '</form>';
     openModal(item ? 'Editar lançamento' : 'Nova receita ou despesa', html);
 
-    function syncCatOptions() {
+    function syncCatOptions(forcedSelected) {
       var tp = document.getElementById('mtxType').value;
       var sel = document.getElementById('mtxCategory');
-      var list = tp === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES.map(function (c) { return c.name; });
+      var list = (tp === 'income' ? getIncomeCategories() : getExpenseCategories()).map(function (c) { return c.name; });
+      var currentVal = forcedSelected || (item && item.category) || sel.value;
+      if (item && item.category && list.indexOf(item.category) === -1 && tp === item.type) {
+        list = [item.category].concat(list);
+      }
       sel.innerHTML = list.map(function (c) {
-        return '<option value="' + esc(c) + '" ' + (item && item.category === c ? 'selected' : '') + '>' + esc(c) + '</option>';
+        return '<option value="' + esc(c) + '" ' + (currentVal === c ? 'selected' : '') + '>' + esc(c) + '</option>';
       }).join('');
     }
     syncCatOptions();
-    document.getElementById('mtxType').addEventListener('change', syncCatOptions);
+    document.getElementById('mtxType').addEventListener('change', function () {
+      syncCatOptions();
+    });
+
+    bindInlineCatAdder({
+      prefix: 'mtx',
+      withColor: true,
+      getArrayKey: function () {
+        return document.getElementById('mtxType').value === 'income' ? 'incomeCategories' : 'expenseCategories';
+      },
+      onCreated: function (savedName) {
+        syncCatOptions(savedName);
+      }
+    });
 
     document.getElementById('modalTxForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -286,19 +434,35 @@
   function openHealthDocModal(editId) {
     var item = editId ? state.data.healthDocs.find(function (d) { return d.id === editId; }) : null;
     var html = '<form id="modalHdForm" class="form-grid">';
-    html += '<div class="form-field full"><label>Título do exame ou consulta</label><input class="input" id="mhdTitle" value="' + esc(item ? item.title : '') + '" placeholder="Ex: Hemograma, Consulta Oftalmo" required></div>';
-    html += '<div class="form-field"><label>Tipo</label><select id="mhdType">';
-    ['Exame', 'Consulta', 'Receita', 'Vacina'].forEach(function (t) {
-      html += '<option value="' + t + '" ' + (item && item.type === t ? 'selected' : '') + '>' + t + '</option>';
-    });
-    html += '</select></div>';
-    html += '<div class="form-field"><label>Data</label><input type="date" class="input" id="mhdDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
-    html += '<div class="form-field full"><label>Médico / Clínica / Laboratório</label><input class="input" id="mhdProvider" value="' + esc(item ? item.provider || '' : '') + '" placeholder="Ex: Lab Fleury / Dra. Ana"></div>';
-    html += '<div class="form-field full"><label>Link para Pasta ou Google Drive</label><input class="input" id="mhdLink" value="' + esc(item ? item.link || '' : '') + '" placeholder="https://drive.google.com/... ou caminho da pasta"></div>';
-    html += '<div class="form-field full"><label>Observações</label><textarea id="mhdNotes" placeholder="Resultados ou próximos passos...">' + esc(item ? item.notes || '' : '') + '</textarea></div>';
+    html += '<div class="form-field full"><label for="mhdTitle">Título do exame ou consulta</label><input class="input" id="mhdTitle" value="' + esc(item ? item.title : '') + '" placeholder="Ex: Hemograma, Consulta Oftalmo" required></div>';
+    html += '<div class="form-field"><div class="field-label-row"><label for="mhdType">Categoria</label><button type="button" class="inline-link-btn" id="mhdNewCatToggle">+ Nova categoria</button></div><select id="mhdType"></select>' + renderInlineCatAdder('mhd', false, 'Ex: Terapia, Laudo, Odonto...') + '</div>';
+    html += '<div class="form-field"><label for="mhdDate">Data</label><input type="date" class="input" id="mhdDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
+    html += '<div class="form-field full"><label for="mhdProvider">Médico / Clínica / Laboratório</label><input class="input" id="mhdProvider" value="' + esc(item ? item.provider || '' : '') + '" placeholder="Ex: Lab Fleury / Dra. Ana"></div>';
+    html += '<div class="form-field full"><label for="mhdLink">Link para Pasta ou Google Drive</label><input class="input" id="mhdLink" value="' + esc(item ? item.link || '' : '') + '" placeholder="https://drive.google.com/... ou caminho da pasta"></div>';
+    html += '<div class="form-field full"><label for="mhdNotes">Observações</label><textarea id="mhdNotes" placeholder="Resultados ou próximos passos...">' + esc(item ? item.notes || '' : '') + '</textarea></div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Salvar documento</button></div>';
     html += '</form>';
     openModal(item ? 'Editar exame / consulta' : 'Adicionar exame ou consulta', html);
+
+    function syncDocCats(forcedSelected) {
+      var sel = document.getElementById('mhdType');
+      var list = getHealthDocCategories().slice();
+      var target = forcedSelected || (item && item.type) || list[0] || 'Exame';
+      if (target && list.indexOf(target) === -1) list.unshift(target);
+      sel.innerHTML = list.map(function (t) {
+        return '<option value="' + esc(t) + '" ' + (target === t ? 'selected' : '') + '>' + esc(t) + '</option>';
+      }).join('');
+    }
+    syncDocCats();
+
+    bindInlineCatAdder({
+      prefix: 'mhd',
+      withColor: false,
+      arrayKey: 'healthDocCategories',
+      onCreated: function (savedName) {
+        syncDocCats(savedName);
+      }
+    });
 
     document.getElementById('modalHdForm').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -521,26 +685,246 @@
     });
   }
 
-  function openAreaModal() {
+  function openAreaModal(editId) {
+    var item = editId ? state.data.areas.find(function (a) { return a.id === editId; }) : null;
     var html = '<form id="modalAreaForm" class="form-grid">';
-    html += '<div class="form-field full"><label>Nome da área da vida</label><input class="input" id="maName" placeholder="Ex: Criatividade, Espiritualidade, Lazer" required></div>';
-    html += '<div class="form-field full"><label>Ícone</label>' + Icons.renderIconPicker('maIcon', 'sparkles', Icons.AREA_ICON_OPTIONS) + '</div>';
-    html += '<div class="form-field full"><label>Cor</label><input type="color" class="input" id="maColor" value="#8b5cf6" style="padding:4px;"></div>';
-    html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Criar área</button></div>';
+    html += '<div class="form-field full"><label for="maName">Nome da área da vida</label><input class="input" id="maName" value="' + esc(item ? item.name : '') + '" placeholder="Ex: Criatividade, Espiritualidade, Lazer" required></div>';
+    html += '<div class="form-field full"><label>Ícone</label>' + Icons.renderIconPicker('maIcon', item ? item.icon : 'sparkles', Icons.AREA_ICON_OPTIONS) + '</div>';
+    html += '<div class="form-field full"><label for="maColor">Cor</label><input type="color" class="input" id="maColor" value="' + esc(item ? item.color : '#8b5cf6') + '" style="padding:4px;"></div>';
+    html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">' + (item ? 'Salvar área' : 'Criar área') + '</button></div>';
     html += '</form>';
-    openModal('Nova área da vida', html);
+    openModal(item ? 'Editar área da vida' : 'Nova área da vida', html);
 
     document.getElementById('modalAreaForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      state.data.areas.push({
-        id: Store.uid('area'),
+      var payload = {
+        id: item ? item.id : Store.uid('area'),
         name: document.getElementById('maName').value.trim(),
         icon: document.getElementById('maIcon').value.trim() || 'sparkles',
         color: document.getElementById('maColor').value
-      });
+      };
+      if (item) {
+        Object.assign(item, payload);
+      } else {
+        state.data.areas.push(payload);
+      }
       closeModal();
       saveAndRender();
-      showToast('Área da vida criada!');
+      showToast(item ? 'Área da vida atualizada!' : 'Área da vida criada!');
+    });
+  }
+
+  function openCategoryManagerModal(cfg) {
+    var activeTab = 0;
+
+    function currentTabCfg() {
+      return cfg.tabs ? cfg.tabs[activeTab] : cfg;
+    }
+
+    function renderManager() {
+      var tab = currentTabCfg();
+      var list = state.data[tab.arrayKey] || [];
+      var html = '<div class="stack">';
+      if (cfg.subtitle) {
+        html += '<p class="text-muted" style="font-size:0.86rem;">' + esc(cfg.subtitle) + '</p>';
+      }
+      if (cfg.tabs) {
+        html += '<div class="auth-tabs" role="tablist">';
+        cfg.tabs.forEach(function (t, idx) {
+          var isAct = idx === activeTab;
+          html += '<button type="button" class="auth-tab ' + (isAct ? 'active' : '') + '" data-cm-tab="' + idx + '" role="tab" aria-selected="' + (isAct ? 'true' : 'false') + '">' + esc(t.label) + '</button>';
+        });
+        html += '</div>';
+      }
+
+      html += '<form id="cmAddForm" class="inline-cat-adder" style="margin-top:0;">';
+      html += '<input class="input" id="cmAddName" aria-label="Nome da nova categoria" placeholder="' + esc(tab.placeholder || 'Nova categoria...') + '" required>';
+      if (tab.withColor) {
+        html += '<input type="color" class="input inline-color-input" id="cmAddColor" value="#0f766e" aria-label="Cor da categoria" title="Cor da categoria">';
+      }
+      html += '<button type="submit" class="btn btn-primary btn-sm">+ Adicionar</button>';
+      html += '</form>';
+
+      html += '<div class="stack-sm" style="max-height:340px; overflow-y:auto;">';
+      list.forEach(function (item, idx) {
+        var name = typeof item === 'string' ? item : item.name;
+        var color = (typeof item === 'object' && item.color) ? item.color : '#0f766e';
+        html += '<div class="cat-manager-row" data-cm-row="' + idx + '">';
+        if (tab.withColor) {
+          html += '<input type="color" class="input inline-color-input" data-cm-color="' + idx + '" value="' + esc(color) + '" aria-label="Cor de ' + esc(name) + '">';
+        }
+        html += '<input type="text" class="input cat-name-inp" data-cm-name="' + idx + '" value="' + esc(name) + '" aria-label="Nome da categoria ' + esc(name) + '">';
+        html += '<button type="button" class="btn btn-soft btn-sm" data-cm-save="' + idx + '">Salvar</button>';
+        if (list.length > 1) {
+          html += '<button type="button" class="icon-btn icon-btn-sm" data-cm-del="' + idx + '" title="Excluir categoria" aria-label="Excluir categoria ' + esc(name) + '">' + Icons.svg('trash', 'ui-ico-sm') + '</button>';
+        }
+        html += '</div>';
+      });
+      html += '</div>';
+
+      html += '<div class="modal-actions"><button type="button" class="btn btn-primary" data-close-modal>Concluir</button></div>';
+      html += '</div>';
+      openModal(cfg.title, html);
+
+      var body = document.getElementById('modalBody');
+      body.querySelectorAll('[data-cm-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTab = Number(btn.getAttribute('data-cm-tab')) || 0;
+          renderManager();
+        });
+      });
+
+      document.getElementById('cmAddForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var nameVal = document.getElementById('cmAddName').value.trim();
+        if (!nameVal) return;
+        var colVal = tab.withColor ? document.getElementById('cmAddColor').value : '#0f766e';
+        var added = addCategoryItem(tab.arrayKey, nameVal, colVal, tab.withColor);
+        if (added) {
+          saveAndRender();
+          renderManager();
+          showToast('Categoria "' + added + '" salva!');
+        }
+      });
+
+      body.querySelectorAll('[data-cm-save]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = Number(btn.getAttribute('data-cm-save'));
+          var curList = state.data[tab.arrayKey] || [];
+          var oldItem = curList[i];
+          if (!oldItem) return;
+          var oldName = typeof oldItem === 'string' ? oldItem : oldItem.name;
+          var newName = body.querySelector('[data-cm-name="' + i + '"]').value.trim();
+          if (!newName) {
+            showToast('O nome não pode ficar vazio.');
+            return;
+          }
+          var dup = curList.some(function (it, j) {
+            if (j === i) return false;
+            var n = typeof it === 'string' ? it : it.name;
+            return String(n || '').toLowerCase() === newName.toLowerCase();
+          });
+          if (dup) {
+            showToast('Já existe uma categoria com esse nome.');
+            return;
+          }
+          if (tab.withColor) {
+            oldItem.name = newName;
+            oldItem.color = body.querySelector('[data-cm-color="' + i + '"]').value;
+          } else {
+            curList[i] = newName;
+          }
+          if (oldName !== newName && typeof tab.onRename === 'function') {
+            tab.onRename(oldName, newName);
+          }
+          saveAndRender();
+          renderManager();
+          showToast('Categoria atualizada!');
+        });
+      });
+
+      body.querySelectorAll('[data-cm-del]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var i = Number(btn.getAttribute('data-cm-del'));
+          var curList = state.data[tab.arrayKey] || [];
+          if (curList.length <= 1) {
+            showToast('Mantenha pelo menos uma categoria.');
+            return;
+          }
+          curList.splice(i, 1);
+          saveAndRender();
+          renderManager();
+          showToast('Categoria removida.');
+        });
+      });
+    }
+
+    renderManager();
+  }
+
+  function openFinanceCategoriesModal() {
+    openCategoryManagerModal({
+      title: 'Categorias de Finanças',
+      subtitle: 'Crie categorias como Reserva de emergência, Combustível ou Seguro para enxergar tudo separado nos gráficos.',
+      tabs: [
+        {
+          label: 'Despesas',
+          arrayKey: 'expenseCategories',
+          withColor: true,
+          placeholder: 'Ex: Reserva de emergência, Combustível, Seguro...',
+          onRename: function (oldName, newName) {
+            state.data.transactions.forEach(function (t) {
+              if (t.type === 'expense' && t.category === oldName) t.category = newName;
+            });
+            if (state.financeCategoryFilter === oldName) state.financeCategoryFilter = newName;
+          }
+        },
+        {
+          label: 'Receitas',
+          arrayKey: 'incomeCategories',
+          withColor: true,
+          placeholder: 'Ex: Dividendos, Aluguel recebido, Bônus...',
+          onRename: function (oldName, newName) {
+            state.data.transactions.forEach(function (t) {
+              if (t.type === 'income' && t.category === oldName) t.category = newName;
+            });
+            if (state.financeCategoryFilter === oldName) state.financeCategoryFilter = newName;
+          }
+        }
+      ]
+    });
+  }
+
+  function openStudyCategoriesModal() {
+    openCategoryManagerModal({
+      title: 'Categorias de Estudos',
+      subtitle: 'Classifique matérias e sessões (ex: Faculdade, Concurso, Idiomas, Prática, Revisão).',
+      arrayKey: 'studyCategories',
+      withColor: true,
+      placeholder: 'Ex: Concurso, Faculdade, Idiomas, Simulado...',
+      onRename: function (oldName, newName) {
+        state.data.subjects.forEach(function (s) {
+          if (s.category === oldName) s.category = newName;
+        });
+        state.data.studyLogs.forEach(function (l) {
+          if (l.category === oldName) l.category = newName;
+        });
+        if (state.studyFilterCategory === oldName) state.studyFilterCategory = newName;
+      }
+    });
+  }
+
+  function openHealthDocCategoriesModal() {
+    openCategoryManagerModal({
+      title: 'Categorias de Documentos de Saúde',
+      subtitle: 'Personalize os tipos de exames e registros médicos (ex: Terapia, Laudo, Odonto, Oftalmo).',
+      arrayKey: 'healthDocCategories',
+      withColor: false,
+      placeholder: 'Ex: Terapia, Odonto, Laudo médico...',
+      onRename: function (oldName, newName) {
+        state.data.healthDocs.forEach(function (d) {
+          if (d.type === oldName) d.type = newName;
+        });
+        if (state.healthDocFilter === oldName) state.healthDocFilter = newName;
+      }
+    });
+  }
+
+  function openSymptomCategoriesModal() {
+    openCategoryManagerModal({
+      title: 'Sintomas Rápidos (Saúde)',
+      subtitle: 'Adicione ou edite os atalhos de sintomas exibidos no registro diário de saúde.',
+      arrayKey: 'symptomCategories',
+      withColor: false,
+      placeholder: 'Ex: Enxaqueca, Dor lombar, Cansaço visual...',
+      onRename: function (oldName, newName) {
+        Object.keys(state.data.wellnessLogs || {}).forEach(function (d) {
+          var log = state.data.wellnessLogs[d];
+          if (log && Array.isArray(log.symptoms)) {
+            log.symptoms = log.symptoms.map(function (s) { return s === oldName ? newName : s; });
+          }
+        });
+      }
     });
   }
 
@@ -689,7 +1073,10 @@
           };
           var reparsed = Bank.parseCSV(importState.rawText, manualMap);
           importState.parsed = reparsed;
-          importState.items = Bank.enrichItems(reparsed.items, state.data.transactions);
+          importState.items = Bank.enrichItems(reparsed.items, state.data.transactions, {
+            expense: getExpenseCategories(),
+            income: getIncomeCategories()
+          });
           renderPreview();
         });
         previewBox.innerHTML = '';
@@ -705,7 +1092,8 @@
         return;
       }
 
-      var expCats = EXPENSE_CATEGORIES.map(function (c) { return c.name; });
+      var expCats = getExpenseCategories().map(function (c) { return c.name; });
+      var incCats = getIncomeCategories().map(function (c) { return c.name; });
       var dupCount = importState.items.filter(function (i) { return i.isDuplicate; }).length;
       var billCount = importState.items.filter(function (i) { return i.isBillPayment; }).length;
 
@@ -715,12 +1103,20 @@
       if (dupCount) pHtml += '<span class="pill pill-warning">' + dupCount + ' duplicata(s) desmarcada(s)</span>';
       if (billCount) pHtml += '<span class="pill">' + billCount + ' pagto fatura/interno desmarcado</span>';
       pHtml += '</div>';
-      pHtml += '<div class="card-actions"><button type="button" class="btn btn-sm" id="impSelectAllBtn">Marcar novos</button><button type="button" class="btn btn-sm" id="impSelectNoneBtn">Desmarcar tudo</button></div>';
+      pHtml += '<div class="card-actions"><button type="button" class="btn btn-soft btn-sm" id="impToggleNewCatBtn">+ Nova categoria</button><button type="button" class="btn btn-sm" id="impSelectAllBtn">Marcar novos</button><button type="button" class="btn btn-sm" id="impSelectNoneBtn">Desmarcar tudo</button></div>';
+      pHtml += '</div>';
+
+      pHtml += '<div class="inline-cat-adder" id="impNewCatBox" hidden>';
+      pHtml += '<select id="impNewCatType" aria-label="Tipo da nova categoria" style="width:auto; min-height:36px;"><option value="expense">Despesa</option><option value="income">Receita</option></select>';
+      pHtml += '<input class="input" id="impNewCatName" placeholder="Ex: Reserva de emergência, Combustível, Seguro...">';
+      pHtml += '<input type="color" class="input inline-color-input" id="impNewCatColor" value="#0f766e" aria-label="Cor da categoria">';
+      pHtml += '<button type="button" class="btn btn-soft btn-sm" id="impNewCatSave">Criar</button>';
       pHtml += '</div>';
 
       pHtml += '<div class="import-list">';
       importState.items.forEach(function (it, idx) {
-        var cats = it.type === 'income' ? INCOME_CATEGORIES : expCats;
+        var cats = (it.type === 'income' ? incCats : expCats).slice();
+        if (it.category && cats.indexOf(it.category) === -1) cats.unshift(it.category);
         pHtml += '<div class="import-row ' + (!it.selected ? 'ignored' : '') + '" data-imp-row="' + idx + '">';
         pHtml += '<div class="import-row-top">';
         pHtml += '<input type="checkbox" data-imp-check="' + idx + '" aria-label="Selecionar lançamento ' + esc(it.description) + '" ' + (it.selected ? 'checked' : '') + '>';
@@ -743,6 +1139,31 @@
       });
       pHtml += '</div>';
       previewBox.innerHTML = pHtml;
+
+      document.getElementById('impToggleNewCatBtn').addEventListener('click', function () {
+        var box = document.getElementById('impNewCatBox');
+        box.hidden = !box.hidden;
+        if (!box.hidden) document.getElementById('impNewCatName').focus();
+      });
+      document.getElementById('impNewCatSave').addEventListener('click', function () {
+        var tp = document.getElementById('impNewCatType').value;
+        var nm = document.getElementById('impNewCatName').value.trim();
+        var col = document.getElementById('impNewCatColor').value;
+        if (!nm) {
+          showToast('Digite o nome da categoria.');
+          return;
+        }
+        var arrKey = tp === 'income' ? 'incomeCategories' : 'expenseCategories';
+        var added = addCategoryItem(arrKey, nm, col, true);
+        showToast('Categoria "' + added + '" disponível!');
+        renderPreview();
+      });
+      document.getElementById('impNewCatName').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('impNewCatSave').click();
+        }
+      });
 
       document.getElementById('impSelectAllBtn').addEventListener('click', function () {
         importState.items.forEach(function (it) {
@@ -799,7 +1220,10 @@
         var text = Bank.decodeFileBuffer(reader.result);
         importState.rawText = text;
         importState.parsed = Bank.detectAndParse(text, file.name);
-        importState.items = Bank.enrichItems(importState.parsed.items, state.data.transactions);
+        importState.items = Bank.enrichItems(importState.parsed.items, state.data.transactions, {
+          expense: getExpenseCategories(),
+          income: getIncomeCategories()
+        });
         renderPreview();
       };
       reader.readAsArrayBuffer(file);
@@ -847,7 +1271,10 @@
       var txt = document.getElementById('impPasteTextarea').value;
       importState.rawText = txt;
       importState.parsed = Bank.parsePastedText(txt);
-      importState.items = Bank.enrichItems(importState.parsed.items, state.data.transactions);
+      importState.items = Bank.enrichItems(importState.parsed.items, state.data.transactions, {
+        expense: getExpenseCategories(),
+        income: getIncomeCategories()
+      });
       renderPreview();
     });
 
@@ -878,16 +1305,20 @@
     switch (type) {
       case 'study': openStudyModal(id); break;
       case 'subject': openSubjectModal(id); break;
+      case 'studyCategories': openStudyCategoriesModal(); break;
       case 'transaction': openTransactionModal(id); break;
+      case 'financeCategories': openFinanceCategoriesModal(); break;
       case 'bankImport': openBankImportModal(); break;
       case 'financeGoal': openFinanceGoalModal(id); break;
       case 'healthDoc': openHealthDocModal(id); break;
+      case 'healthDocCategories': openHealthDocCategoriesModal(); break;
+      case 'symptomCategories': openSymptomCategoriesModal(); break;
       case 'workout': openWorkoutModal(id); break;
       case 'modality': openModalityModal(); break;
       case 'bodyMetric': openBodyMetricModal(); break;
       case 'bodyGoal': openBodyGoalModal(id); break;
       case 'quarterlyGoal': openQuarterlyGoalModal(id); break;
-      case 'area': openAreaModal(); break;
+      case 'area': openAreaModal(id); break;
       case 'checkin': openCheckinModal(); break;
       case 'wellness': openWellnessModal(); break;
     }
