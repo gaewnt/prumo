@@ -3,6 +3,7 @@
 
   var Store = window.PrumoStore;
   var Charts = window.PrumoCharts;
+  var Icons = window.PrumoIcons;
 
   var state = {
     data: Store.createEmptyData(),
@@ -36,11 +37,11 @@
   };
 
   var MOODS = [
-    { key: 'otimo', label: 'Ótimo', icon: '😄' },
-    { key: 'bem', label: 'Bem', icon: '🙂' },
-    { key: 'neutro', label: 'Neutro', icon: '😐' },
-    { key: 'cansado', label: 'Cansado', icon: '😴' },
-    { key: 'estressado', label: 'Estressado', icon: '😣' }
+    { key: 'otimo', label: 'Ótimo', icon: 'mood-great' },
+    { key: 'bem', label: 'Bem', icon: 'mood-good' },
+    { key: 'neutro', label: 'Neutro', icon: 'mood-neutral' },
+    { key: 'cansado', label: 'Cansado', icon: 'mood-tired' },
+    { key: 'estressado', label: 'Estressado', icon: 'mood-stressed' }
   ];
 
   var EXPENSE_CATEGORIES = [
@@ -116,23 +117,23 @@
     var acctBox = document.getElementById('sidebarAccountBox');
 
     var labelMap = {
-      synced: '☁️ Nuvem em dia',
-      saving: '🔄 Salvando...',
-      offline: '📴 Offline (salvo no aparelho)',
-      conflict: '⚠️ Conflito de sincronização',
-      error: '⚠️ Erro ao sincronizar',
-      local: '💾 Modo local'
+      synced: { icon: 'cloud-check', text: 'Nuvem em dia' },
+      saving: { icon: 'refresh', text: 'Salvando...' },
+      offline: { icon: 'wifi-off', text: 'Offline (salvo no aparelho)' },
+      conflict: { icon: 'alert-triangle', text: 'Conflito de sincronização' },
+      error: { icon: 'alert-triangle', text: 'Erro ao sincronizar' },
+      local: { icon: 'save', text: 'Modo local' }
     };
-    var txt = labelMap[state.syncStatus] || '💾 Modo local';
+    var info = labelMap[state.syncStatus] || labelMap.local;
 
-    if (pill) pill.textContent = txt;
+    if (pill) pill.innerHTML = Icons.svg(info.icon) + ' ' + esc(info.text);
     if (badge) {
-      badge.textContent = state.mode === 'cloud' ? txt : 'Salvo localmente no navegador';
+      badge.textContent = state.mode === 'cloud' ? info.text : 'Salvo localmente no navegador';
     }
     if (acctBox) {
       if (state.mode === 'cloud' && state.user) {
         acctBox.hidden = false;
-        acctBox.innerHTML = '<div class="account-email" title="' + esc(state.user.email) + '">👤 ' + esc(state.user.email) + '</div>' +
+        acctBox.innerHTML = '<div class="account-email" title="' + esc(state.user.email) + '">' + Icons.svg('user', 'ui-ico-sm') + ' ' + esc(state.user.email) + '</div>' +
           '<button type="button" class="btn btn-sm" id="sidebarLogoutBtn">Sair da conta</button>';
         var btn = document.getElementById('sidebarLogoutBtn');
         if (btn) btn.addEventListener('click', signOutUser);
@@ -214,12 +215,12 @@
     var cloudTime = cloudUpdatedAt ? new Date(cloudUpdatedAt).toLocaleString('pt-BR') : 'desconhecido';
     var html = '<div class="stack">';
     html += '<p>Este aparelho tem alterações feitas offline/localmente, mas outro dispositivo também salvou dados na nuvem.</p>';
-    html += '<div class="row-item"><div class="row-item-main"><div class="row-item-title">📱 Versão deste aparelho</div><div class="row-item-sub">Última edição: ' + esc(localTime) + '</div></div></div>';
-    html += '<div class="row-item"><div class="row-item-main"><div class="row-item-title">☁️ Versão na nuvem</div><div class="row-item-sub">Última edição: ' + esc(cloudTime) + '</div></div></div>';
+    html += '<div class="row-item"><div class="row-item-main"><div class="row-item-title">' + Icons.svg('smartphone') + ' Versão deste aparelho</div><div class="row-item-sub">Última edição: ' + esc(localTime) + '</div></div></div>';
+    html += '<div class="row-item"><div class="row-item-main"><div class="row-item-title">' + Icons.svg('cloud') + ' Versão na nuvem</div><div class="row-item-sub">Última edição: ' + esc(cloudTime) + '</div></div></div>';
     html += '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;">';
     html += '<button type="button" class="btn btn-primary" id="conflictKeepLocalBtn">Manter versão deste aparelho</button>';
     html += '<button type="button" class="btn btn-soft" id="conflictUseCloudBtn">Usar versão da nuvem</button>';
-    html += '<button type="button" class="btn" id="conflictBackupLocalBtn">⬇️ Baixar cópia local (.json)</button>';
+    html += '<button type="button" class="btn" id="conflictBackupLocalBtn">' + Icons.svg('download') + ' Baixar cópia local (.json)</button>';
     html += '</div></div>';
     openModal('Conflito de sincronização detectado', html);
 
@@ -313,7 +314,7 @@
 
   function getAreaById(id) {
     return state.data.areas.find(function (a) { return a.id === id; }) || {
-      id: 'area_other', name: 'Geral', color: '#64748b', icon: '📌'
+      id: 'area_other', name: 'Geral', color: '#64748b', icon: 'pin'
     };
   }
 
@@ -325,7 +326,7 @@
 
   function getModalityById(id) {
     return state.data.workoutModalities.find(function (m) { return m.id === id; }) || {
-      id: 'mod_other', name: 'Treino', color: '#f59e0b', icon: '🏅'
+      id: 'mod_other', name: 'Treino', color: '#f59e0b', icon: 'award'
     };
   }
 
@@ -471,7 +472,7 @@
   }
 
   function getMoodObj(key) {
-    return MOODS.find(function (m) { return m.key === key; }) || { key: 'neutro', label: 'Não registrado', icon: '—' };
+    return MOODS.find(function (m) { return m.key === key; }) || { key: 'neutro', label: 'Não registrado', icon: 'mood-neutral' };
   }
 
   function getOrInitWellness(dateStr) {
@@ -530,7 +531,7 @@
     document.documentElement.setAttribute('data-theme', theme);
     Store.saveTheme(theme);
     var icon = document.getElementById('themeIcon');
-    if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+    if (icon) icon.innerHTML = Icons.svg(theme === 'dark' ? 'sun' : 'moon');
   }
 
   // ==================== RENDER ROUTER ====================
@@ -552,6 +553,7 @@
     state: state,
     Store: Store,
     Charts: Charts,
+    Icons: Icons,
     esc: esc,
     MOODS: MOODS,
     EXPENSE_CATEGORIES: EXPENSE_CATEGORIES,

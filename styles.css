@@ -318,9 +318,35 @@ h1, h2, h3, h4, p {
 }
 
 .nav-icon {
-  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 22px;
-  text-align: center;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.ui-ico {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
+.ui-ico-sm {
+  width: 0.92em;
+  height: 0.92em;
+}
+
+.ui-ico-md {
+  width: 1.18em;
+  height: 1.18em;
+}
+
+.ui-ico-lg {
+  width: 1.3em;
+  height: 1.3em;
 }
 
 .sidebar-footer {
@@ -587,6 +613,12 @@ h1, h2, h3, h4, p {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+}
+
+.kpi-label > span:first-child {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -863,9 +895,42 @@ h1, h2, h3, h4, p {
 }
 
 .form-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-muted);
+}
+
+.icon-picker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.icon-picker-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-picker-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.icon-picker-btn.selected {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .input, select, textarea {
@@ -1136,7 +1201,15 @@ textarea {
 }
 
 .quick-menu-btn span.q-ico {
-  font-size: 1.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex-shrink: 0;
 }
 
 /* Modal */
@@ -1323,7 +1396,10 @@ textarea {
 }
 
 .bottom-icon {
-  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
 }
 
 /* Tablet Breakpoint (<= 1024px) */

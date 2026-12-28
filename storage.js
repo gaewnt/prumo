@@ -115,12 +115,12 @@
         weeklyWorkoutGoalSessions: 4
       },
       areas: [
-        { id: 'area_carreira', name: 'Carreira', color: '#3b82f6', icon: '💼' },
-        { id: 'area_estudos', name: 'Estudos', color: '#6366f1', icon: '📚' },
-        { id: 'area_financas', name: 'Finanças', color: '#10b981', icon: '💰' },
-        { id: 'area_saude', name: 'Saúde', color: '#ec4899', icon: '❤️' },
-        { id: 'area_corpo', name: 'Treinos & Corpo', color: '#f59e0b', icon: '🏋️' },
-        { id: 'area_pessoal', name: 'Pessoal', color: '#8b5cf6', icon: '🧭' }
+        { id: 'area_carreira', name: 'Carreira', color: '#3b82f6', icon: 'briefcase' },
+        { id: 'area_estudos', name: 'Estudos', color: '#6366f1', icon: 'book-open' },
+        { id: 'area_financas', name: 'Finanças', color: '#10b981', icon: 'wallet' },
+        { id: 'area_saude', name: 'Saúde', color: '#ec4899', icon: 'heart' },
+        { id: 'area_corpo', name: 'Treinos & Corpo', color: '#f59e0b', icon: 'dumbbell' },
+        { id: 'area_pessoal', name: 'Pessoal', color: '#8b5cf6', icon: 'compass' }
       ],
       quarterlyGoals: [],
       checkins: {},
@@ -131,10 +131,10 @@
       wellnessLogs: {},
       healthDocs: [],
       workoutModalities: [
-        { id: 'mod_musc', name: 'Musculação', color: '#f59e0b', icon: '🏋️' },
-        { id: 'mod_corrida', name: 'Corrida', color: '#ef4444', icon: '🏃' },
-        { id: 'mod_yoga', name: 'Yoga', color: '#10b981', icon: '🧘' },
-        { id: 'mod_bike', name: 'Ciclismo', color: '#3b82f6', icon: '🚴' }
+        { id: 'mod_musc', name: 'Musculação', color: '#f59e0b', icon: 'dumbbell' },
+        { id: 'mod_corrida', name: 'Corrida', color: '#ef4444', icon: 'activity' },
+        { id: 'mod_yoga', name: 'Yoga', color: '#10b981', icon: 'sparkles' },
+        { id: 'mod_bike', name: 'Ciclismo', color: '#3b82f6', icon: 'bike' }
       ],
       workoutLogs: [],
       bodyMetrics: [],

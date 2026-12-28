@@ -3,6 +3,7 @@
   global.PrumoModules = global.PrumoModules || {};  global.PrumoModules.modals = function (ctx) {
     var state = ctx.state;
     var Store = ctx.Store;
+    var Icons = ctx.Icons;
     var esc = ctx.esc;
     var MOODS = ctx.MOODS;
     var EXPENSE_CATEGORIES = ctx.EXPENSE_CATEGORIES;
@@ -132,15 +133,15 @@
 
   function openQuickMenu() {
     var html = '<div class="quick-menu-grid">';
-    html += '<button class="quick-menu-btn" data-open-modal="study"><span class="q-ico">📚</span><span>Registrar estudo</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="transaction"><span class="q-ico">💰</span><span>Receita / Despesa</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="bankImport"><span class="q-ico">📥</span><span>Importar extrato</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="wellness"><span class="q-ico">❤️</span><span>Saúde de hoje</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="workout"><span class="q-ico">🏋️</span><span>Registrar treino</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="bodyMetric"><span class="q-ico">📏</span><span>Medida corporal</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="checkin"><span class="q-ico">🌅</span><span>Check-in de hoje</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="quarterlyGoal"><span class="q-ico">🎯</span><span>Meta trimestral</span></button>';
-    html += '<button class="quick-menu-btn" data-open-modal="healthDoc"><span class="q-ico">📁</span><span>Exame / Consulta</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="study"><span class="q-ico">' + Icons.svg('book-open') + '</span><span>Registrar estudo</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="transaction"><span class="q-ico">' + Icons.svg('wallet') + '</span><span>Receita / Despesa</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="bankImport"><span class="q-ico">' + Icons.svg('inbox') + '</span><span>Importar extrato</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="wellness"><span class="q-ico">' + Icons.svg('heart') + '</span><span>Saúde de hoje</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="workout"><span class="q-ico">' + Icons.svg('dumbbell') + '</span><span>Registrar treino</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="bodyMetric"><span class="q-ico">' + Icons.svg('ruler') + '</span><span>Medida corporal</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="checkin"><span class="q-ico">' + Icons.svg('sunrise') + '</span><span>Check-in de hoje</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="quarterlyGoal"><span class="q-ico">' + Icons.svg('target') + '</span><span>Meta trimestral</span></button>';
+    html += '<button class="quick-menu-btn" data-open-modal="healthDoc"><span class="q-ico">' + Icons.svg('folder') + '</span><span>Exame / Consulta</span></button>';
     html += '</div>';
     openModal('O que deseja registrar?', html);
   }
@@ -327,7 +328,7 @@
     var html = '<form id="modalWkForm" class="form-grid">';
     html += '<div class="form-field"><label>Modalidade</label><select id="mwModality">';
     state.data.workoutModalities.forEach(function (m) {
-      html += '<option value="' + esc(m.id) + '" ' + (item && item.modalityId === m.id ? 'selected' : '') + '>' + esc(m.icon + ' ' + m.name) + '</option>';
+      html += '<option value="' + esc(m.id) + '" ' + (item && item.modalityId === m.id ? 'selected' : '') + '>' + esc(m.name) + '</option>';
     });
     html += '</select></div>';
     html += '<div class="form-field"><label>Data</label><input type="date" class="input" id="mwDate" value="' + esc(item ? item.date : state.today) + '" required></div>';
@@ -359,8 +360,8 @@
   function openModalityModal() {
     var html = '<form id="modalModForm" class="form-grid">';
     html += '<div class="form-field full"><label>Nome da modalidade</label><input class="input" id="mmName" placeholder="Ex: Pilates, Natação, Muay Thai" required></div>';
-    html += '<div class="form-field"><label>Ícone (emoji)</label><input class="input" id="mmIcon" value="🏅" maxlength="4"></div>';
-    html += '<div class="form-field"><label>Cor</label><input type="color" class="input" id="mmColor" value="#0f766e" style="padding:4px;"></div>';
+    html += '<div class="form-field full"><label>Ícone</label>' + Icons.renderIconPicker('mmIcon', 'dumbbell', Icons.MODALITY_ICON_OPTIONS) + '</div>';
+    html += '<div class="form-field full"><label>Cor</label><input type="color" class="input" id="mmColor" value="#0f766e" style="padding:4px;"></div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Cadastrar</button></div>';
     html += '</form>';
     openModal('Nova modalidade de treino', html);
@@ -370,7 +371,7 @@
       state.data.workoutModalities.push({
         id: Store.uid('mod'),
         name: document.getElementById('mmName').value.trim(),
-        icon: document.getElementById('mmIcon').value.trim() || '🏅',
+        icon: document.getElementById('mmIcon').value.trim() || 'award',
         color: document.getElementById('mmColor').value
       });
       closeModal();
@@ -462,7 +463,7 @@
     html += '<div class="form-field full"><label>Título da meta</label><input class="input" id="mqgTitle" value="' + esc(item ? item.title : '') + '" placeholder="Ex: Ler 4 livros técnicos" required></div>';
     html += '<div class="form-field"><label>Área da vida</label><select id="mqgArea">';
     state.data.areas.forEach(function (a) {
-      html += '<option value="' + esc(a.id) + '" ' + (item && item.areaId === a.id ? 'selected' : '') + '>' + esc(a.icon + ' ' + a.name) + '</option>';
+      html += '<option value="' + esc(a.id) + '" ' + (item && item.areaId === a.id ? 'selected' : '') + '>' + esc(a.name) + '</option>';
     });
     html += '</select></div>';
     html += '<div class="form-field"><label>Trimestre (ex: 2026-T4)</label><input class="input" id="mqgQuarter" value="' + esc(item ? item.quarter : curQ) + '" pattern="\\d{4}-T[1-4]" required></div>';
@@ -523,8 +524,8 @@
   function openAreaModal() {
     var html = '<form id="modalAreaForm" class="form-grid">';
     html += '<div class="form-field full"><label>Nome da área da vida</label><input class="input" id="maName" placeholder="Ex: Criatividade, Espiritualidade, Lazer" required></div>';
-    html += '<div class="form-field"><label>Ícone (emoji)</label><input class="input" id="maIcon" value="✨" maxlength="4"></div>';
-    html += '<div class="form-field"><label>Cor</label><input type="color" class="input" id="maColor" value="#8b5cf6" style="padding:4px;"></div>';
+    html += '<div class="form-field full"><label>Ícone</label>' + Icons.renderIconPicker('maIcon', 'sparkles', Icons.AREA_ICON_OPTIONS) + '</div>';
+    html += '<div class="form-field full"><label>Cor</label><input type="color" class="input" id="maColor" value="#8b5cf6" style="padding:4px;"></div>';
     html += '<div class="form-field full modal-actions"><button type="button" class="btn" data-close-modal>Cancelar</button><button type="submit" class="btn btn-primary">Criar área</button></div>';
     html += '</form>';
     openModal('Nova área da vida', html);
@@ -534,7 +535,7 @@
       state.data.areas.push({
         id: Store.uid('area'),
         name: document.getElementById('maName').value.trim(),
-        icon: document.getElementById('maIcon').value.trim() || '✨',
+        icon: document.getElementById('maIcon').value.trim() || 'sparkles',
         color: document.getElementById('maColor').value
       });
       closeModal();
@@ -577,7 +578,7 @@
     html += '<div class="form-field"><label>Sono (horas)</label><input type="number" step="0.1" min="0" max="24" class="input" id="mwlSleep" value="' + esc(log.sleepHours || '') + '" placeholder="7.5"></div>';
     html += '<div class="form-field full"><label>Humor</label><select id="mwlMood"><option value="">Selecione...</option>';
     MOODS.forEach(function (m) {
-      html += '<option value="' + esc(m.key) + '" ' + (log.mood === m.key ? 'selected' : '') + '>' + m.icon + ' ' + esc(m.label) + '</option>';
+      html += '<option value="' + esc(m.key) + '" ' + (log.mood === m.key ? 'selected' : '') + '>' + esc(m.label) + '</option>';
     });
     html += '</select></div>';
     html += '<div class="form-field full"><label>Alimentação</label><input class="input" id="mwlDiet" value="' + esc(log.diet || '') + '" placeholder="Resumo das refeições"></div>';
@@ -625,7 +626,7 @@
     html += '<div id="impFileBox">';
     html += '<label class="import-dropzone" id="impDropzone">';
     html += '<input type="file" id="impFileInput" accept=".ofx,.csv,.txt,text/csv,application/x-ofx" hidden>';
-    html += '<strong style="font-size:0.95rem;">📂 Clique para escolher ou arraste seu extrato (.OFX ou .CSV)</strong>';
+    html += '<strong style="font-size:0.95rem; display:inline-flex; align-items:center; gap:6px;">' + Icons.svg('folder') + ' Clique para escolher ou arraste seu extrato (.OFX ou .CSV)</strong>';
     html += '<span class="text-muted" style="font-size:0.8rem;">Suporta Nubank (conta e fatura), Inter, Itaú, Bradesco, BB, Santander e C6</span>';
     html += '</label>';
     html += '</div>';

@@ -1,8 +1,9 @@
-var CACHE_NAME = 'prumo-shell-v5';
+var CACHE_NAME = 'prumo-shell-v6';
 var SHELL_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './icons.js',
   './storage.js',
   './charts.js',
   './bank-import.js',

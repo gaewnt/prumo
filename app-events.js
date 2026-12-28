@@ -100,6 +100,24 @@
           return;
         }
 
+        // Icon picker buttons inside modals
+        var pickIconBtn = target.closest('[data-pick-icon]');
+        if (pickIconBtn) {
+          var iconKey = pickIconBtn.getAttribute('data-pick-icon');
+          var targetId = pickIconBtn.getAttribute('data-target');
+          var hiddenInp = document.getElementById(targetId);
+          if (hiddenInp) hiddenInp.value = iconKey;
+          var group = pickIconBtn.closest('[data-icon-picker-for]');
+          if (group) {
+            group.querySelectorAll('[data-pick-icon]').forEach(function (b) {
+              var isSel = b === pickIconBtn;
+              b.classList.toggle('selected', isSel);
+              b.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+            });
+          }
+          return;
+        }
+
         // Copy local path on Saúde docs
         var copyBtn = target.closest('[data-copy-link]');
         if (copyBtn) {
