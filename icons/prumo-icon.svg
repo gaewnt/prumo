@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#E2F1EE"/>
+  <!-- Horizon arc -->
+  <path d="M16 23.5Q32 28.5 48 23.5" stroke="#0F766E" stroke-opacity="0.34" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Top ring -->
+  <circle cx="32" cy="13.5" r="3" stroke="#0F766E" stroke-width="2.4"/>
+  <!-- Plumb line -->
+  <path d="M32 16.5V30" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Plumb bob (faceted kite with rounded joins) -->
+  <path d="M32 27.5L42.5 38.2C43 38.7 43 39.4 42.6 40L33.2 52.6C32.6 53.4 31.4 53.4 30.8 52.6L21.4 40C21 39.4 21 38.7 21.5 38.2L32 27.5Z" fill="#0F766E"/>
+  <!-- Subtle right facet highlight -->
+  <path d="M32 27.5L42.5 38.2C43 38.7 43 39.4 42.6 40L33.2 52.6C32.9 53 32.4 53.2 32 53.2V27.5Z" fill="#14B8A6" fill-opacity="0.22"/>
+</svg>

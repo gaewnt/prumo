@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Prumo — Organização Pessoal</title>
+  <meta name="description" content="Organização pessoal com controle de estudos, finanças, saúde, treinos, metas e check-in diário.">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Prumo">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/prumo-icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#mainContent" class="skip-link">Pular para o conteúdo principal</a>
+  <!-- Auth Screen (Login / Cadastro) -->
+  <div class="auth-screen" id="authScreen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark brand-mark-lg" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="32" height="32" fill="none">
+            <path d="M14 23.5Q32 28.5 50 23.5" stroke="currentColor" stroke-opacity="0.38" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="32" cy="13.5" r="3.2" stroke="currentColor" stroke-width="2.6"/>
+            <path d="M32 16.7V30" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M32 27.5L42.3 38.8L32 52.5L21.7 38.8L32 27.5Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <strong class="brand-name">Prumo</strong>
+          <span class="brand-tag">Vida em eixo • Estudos, finanças, saúde e treinos</span>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tabLoginBtn" data-auth-tab="login" role="tab" aria-selected="true" aria-controls="loginForm">Entrar</button>
+        <button type="button" class="auth-tab" id="tabSignupBtn" data-auth-tab="signup" role="tab" aria-selected="false" aria-controls="signupForm">Criar conta</button>
+      </div>
+
+      <div class="auth-alert" id="authAlert" hidden></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="stack">
+        <div class="form-field">
+          <label for="loginEmail">E-mail</label>
+          <input type="email" class="input" id="loginEmail" placeholder="voce@exemplo.com" required autocomplete="email">
+        </div>
+        <div class="form-field">
+          <label for="loginPassword">Senha</label>
+          <input type="password" class="input" id="loginPassword" placeholder="Sua senha" minlength="6" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginSubmitBtn">Entrar na minha conta</button>
+        <button type="button" class="btn btn-sm" id="forgotPasswordBtn" style="align-self:center; border:none; background:transparent; color:var(--text-muted);">Esqueci minha senha</button>
+      </form>
+
+      <!-- Signup Form -->
+      <form id="signupForm" class="stack" hidden>
+        <div class="form-field">
+          <label for="signupName">Seu nome</label>
+          <input type="text" class="input" id="signupName" placeholder="Como prefere ser chamado(a)?" required autocomplete="name">
+        </div>
+        <div class="form-field">
+          <label for="signupEmail">E-mail</label>
+          <input type="email" class="input" id="signupEmail" placeholder="voce@exemplo.com" required autocomplete="email">
+        </div>
+        <div class="form-field">
+          <label for="signupPassword">Senha (mín. 6 caracteres)</label>
+          <input type="password" class="input" id="signupPassword" placeholder="Crie uma senha" minlength="6" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary" id="signupSubmitBtn">Criar conta gratuita</button>
+      </form>
+
+      <div class="auth-footer">
+        <button type="button" class="btn btn-sm" id="localModeBtn">Continuar sem conta (modo local no navegador)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell" id="appShell" hidden>
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <path d="M14 23.5Q32 28.5 50 23.5" stroke="currentColor" stroke-opacity="0.38" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="32" cy="13.5" r="3.2" stroke="currentColor" stroke-width="2.6"/>
+            <path d="M32 16.7V30" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M32 27.5L42.3 38.8L32 52.5L21.7 38.8L32 27.5Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">Prumo</span>
+          <span class="brand-tag">Vida em eixo</span>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="home">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span class="nav-label">Início</span>
+        </button>
+        <button class="nav-item" data-view="vida">
+          <span class="nav-icon" aria-hidden="true">🧭</span>
+          <span class="nav-label">Vida &amp; Metas</span>
+        </button>
+        <button class="nav-item" data-view="estudos">
+          <span class="nav-icon" aria-hidden="true">📚</span>
+          <span class="nav-label">Estudos</span>
+        </button>
+        <button class="nav-item" data-view="financas">
+          <span class="nav-icon" aria-hidden="true">💰</span>
+          <span class="nav-label">Finanças</span>
+        </button>
+        <button class="nav-item" data-view="saude">
+          <span class="nav-icon" aria-hidden="true">❤️</span>
+          <span class="nav-label">Saúde</span>
+        </button>
+        <button class="nav-item" data-view="treinos">
+          <span class="nav-icon" aria-hidden="true">🏋️</span>
+          <span class="nav-label">Treinos &amp; Corpo</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" id="sidebarInstallBtn" hidden>
+          <span class="nav-icon" aria-hidden="true">📲</span>
+          <span class="nav-label">Instalar no dispositivo</span>
+        </button>
+        <button class="nav-item" data-view="config">
+          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-label">Ajustes &amp; Conta</span>
+        </button>
+        <div class="account-box" id="sidebarAccountBox" hidden></div>
+        <p class="local-badge" id="syncStatusBadge">Salvo na nuvem</p>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <span class="mobile-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="22" height="22" fill="none">
+                <path d="M14 23.5Q32 28.5 50 23.5" stroke="currentColor" stroke-opacity="0.4" stroke-width="2.6" stroke-linecap="round"/>
+                <circle cx="32" cy="13.5" r="3.4" stroke="currentColor" stroke-width="2.8"/>
+                <path d="M32 16.9V30" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 27.5L42.3 38.8L32 52.5L21.7 38.8L32 27.5Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <strong>Prumo</strong>
+          </div>
+          <div class="topbar-titles">
+            <h1 id="pageTitle">Início</h1>
+            <p id="pageSubtitle">Resumo da sua semana e prioridades de hoje</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-soft btn-sm install-top-btn" id="topbarInstallBtn" hidden title="Instalar Prumo como aplicativo">
+            <span>📲 Instalar</span>
+          </button>
+          <span class="pill sync-pill" id="topbarSyncPill" title="Status de sincronização">☁️ Nuvem em dia</span>
+          <button class="icon-btn" id="themeToggleBtn" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+            <span id="themeIcon">🌙</span>
+          </button>
+          <button class="icon-btn mobile-only" data-view-jump="config" title="Ajustes e conta" aria-label="Ajustes">
+            <span>⚙️</span>
+          </button>
+          <button class="btn btn-primary" id="quickAddBtn">
+            <span>+ Registrar</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="mainContent" tabindex="-1">
+        <section class="view active" id="view-home" aria-labelledby="pageTitle"></section>
+        <section class="view" id="view-vida"></section>
+        <section class="view" id="view-estudos"></section>
+        <section class="view" id="view-financas"></section>
+        <section class="view" id="view-saude"></section>
+        <section class="view" id="view-treinos"></section>
+        <section class="view" id="view-config"></section>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation (Mobile & Tablet) -->
+    <nav class="bottom-nav" aria-label="Navegação rápida">
+      <button class="bottom-item active" data-view="home">
+        <span class="bottom-icon">🏠</span>
+        <span>Início</span>
+      </button>
+      <button class="bottom-item" data-view="vida">
+        <span class="bottom-icon">🧭</span>
+        <span>Vida</span>
+      </button>
+      <button class="bottom-item" data-view="estudos">
+        <span class="bottom-icon">📚</span>
+        <span>Estudos</span>
+      </button>
+      <button class="bottom-item" data-view="financas">
+        <span class="bottom-icon">💰</span>
+        <span>Finanças</span>
+      </button>
+      <button class="bottom-item" data-view="saude">
+        <span class="bottom-icon">❤️</span>
+        <span>Saúde</span>
+      </button>
+      <button class="bottom-item" data-view="treinos">
+        <span class="bottom-icon">🏋️</span>
+        <span>Treinos</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Novo registro</h2>
+        <button class="icon-btn" id="modalCloseBtn" aria-label="Fechar janela">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script src="storage.js"></script>
+  <script src="charts.js"></script>
+  <script src="bank-import.js"></script>
+  <script src="views-main.js"></script>
+  <script src="views-extra.js"></script>
+  <script src="modals.js"></script>
+  <script src="app-events.js"></script>
+  <script src="app-auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
